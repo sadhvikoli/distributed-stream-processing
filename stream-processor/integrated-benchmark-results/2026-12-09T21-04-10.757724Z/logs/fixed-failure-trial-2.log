@@ -1,0 +1,155 @@
+Mode: FIXED
+Total events: 1000
+Injected failures: [173, 427, 811]
+Storage: integrated-checkpoints/fixed-8896547431448796637
+Worker-3 READY at offset 0
+Worker-2 READY at offset 0
+Worker-1 READY at offset 0
+Source READY at offset 0
+CHECKPOINT 1 COMMITTED | offset=10 | interval=10 | bytes=180 | duration=133.848 ms
+CHECKPOINT 2 COMMITTED | offset=20 | interval=10 | bytes=180 | duration=4.657 ms
+CHECKPOINT 3 COMMITTED | offset=30 | interval=10 | bytes=216 | duration=4.315 ms
+CHECKPOINT 4 COMMITTED | offset=40 | interval=10 | bytes=219 | duration=3.950 ms
+CHECKPOINT 5 COMMITTED | offset=50 | interval=10 | bytes=219 | duration=3.865 ms
+CHECKPOINT 6 COMMITTED | offset=60 | interval=10 | bytes=222 | duration=3.833 ms
+CHECKPOINT 7 COMMITTED | offset=70 | interval=10 | bytes=222 | duration=4.101 ms
+CHECKPOINT 8 COMMITTED | offset=80 | interval=10 | bytes=186 | duration=3.830 ms
+CHECKPOINT 9 COMMITTED | offset=90 | interval=10 | bytes=222 | duration=3.765 ms
+CHECKPOINT 10 COMMITTED | offset=100 | interval=10 | bytes=225 | duration=3.245 ms
+CHECKPOINT 11 COMMITTED | offset=110 | interval=10 | bytes=225 | duration=3.485 ms
+CHECKPOINT 12 COMMITTED | offset=120 | interval=10 | bytes=222 | duration=3.657 ms
+CHECKPOINT 13 COMMITTED | offset=130 | interval=10 | bytes=222 | duration=3.775 ms
+CHECKPOINT 14 COMMITTED | offset=140 | interval=10 | bytes=222 | duration=3.642 ms
+CHECKPOINT 15 COMMITTED | offset=150 | interval=10 | bytes=222 | duration=3.427 ms
+CHECKPOINT 16 COMMITTED | offset=160 | interval=10 | bytes=225 | duration=4.831 ms
+CHECKPOINT 17 COMMITTED | offset=170 | interval=10 | bytes=222 | duration=4.179 ms
+
+INJECTING Worker-2 crash at event 173
+Restoring checkpoint 17 at event 170
+Worker-3 READY at offset 170
+Worker-2 READY at offset 170
+Worker-1 READY at offset 170
+Source READY at offset 170
+RECOVERY COMPLETE | replayed=3 | restart=448.140 ms | replay=36.688 ms | recovery=493.825 ms
+CHECKPOINT 18 COMMITTED | offset=180 | interval=10 | bytes=222 | duration=99.056 ms
+CHECKPOINT 19 COMMITTED | offset=190 | interval=10 | bytes=222 | duration=4.157 ms
+CHECKPOINT 20 COMMITTED | offset=200 | interval=10 | bytes=225 | duration=3.738 ms
+CHECKPOINT 21 COMMITTED | offset=210 | interval=10 | bytes=222 | duration=3.604 ms
+CHECKPOINT 22 COMMITTED | offset=220 | interval=10 | bytes=222 | duration=3.491 ms
+CHECKPOINT 23 COMMITTED | offset=230 | interval=10 | bytes=222 | duration=3.624 ms
+CHECKPOINT 24 COMMITTED | offset=240 | interval=10 | bytes=222 | duration=3.401 ms
+CHECKPOINT 25 COMMITTED | offset=250 | interval=10 | bytes=222 | duration=3.472 ms
+CHECKPOINT 26 COMMITTED | offset=260 | interval=10 | bytes=222 | duration=3.812 ms
+CHECKPOINT 27 COMMITTED | offset=270 | interval=10 | bytes=222 | duration=3.529 ms
+CHECKPOINT 28 COMMITTED | offset=280 | interval=10 | bytes=222 | duration=3.287 ms
+CHECKPOINT 29 COMMITTED | offset=290 | interval=10 | bytes=222 | duration=3.241 ms
+CHECKPOINT 30 COMMITTED | offset=300 | interval=10 | bytes=222 | duration=3.245 ms
+CHECKPOINT 31 COMMITTED | offset=310 | interval=10 | bytes=225 | duration=3.016 ms
+CHECKPOINT 32 COMMITTED | offset=320 | interval=10 | bytes=225 | duration=3.093 ms
+CHECKPOINT 33 COMMITTED | offset=330 | interval=10 | bytes=192 | duration=3.743 ms
+CHECKPOINT 34 COMMITTED | offset=340 | interval=10 | bytes=192 | duration=3.440 ms
+CHECKPOINT 35 COMMITTED | offset=350 | interval=10 | bytes=192 | duration=3.227 ms
+CHECKPOINT 36 COMMITTED | offset=360 | interval=10 | bytes=225 | duration=3.507 ms
+CHECKPOINT 37 COMMITTED | offset=370 | interval=10 | bytes=225 | duration=3.179 ms
+CHECKPOINT 38 COMMITTED | offset=380 | interval=10 | bytes=225 | duration=3.342 ms
+CHECKPOINT 39 COMMITTED | offset=390 | interval=10 | bytes=225 | duration=3.416 ms
+CHECKPOINT 40 COMMITTED | offset=400 | interval=10 | bytes=225 | duration=3.177 ms
+CHECKPOINT 41 COMMITTED | offset=410 | interval=10 | bytes=225 | duration=3.400 ms
+CHECKPOINT 42 COMMITTED | offset=420 | interval=10 | bytes=225 | duration=3.481 ms
+
+INJECTING Worker-2 crash at event 427
+Restoring checkpoint 42 at event 420
+Worker-3 READY at offset 420
+Worker-2 READY at offset 420
+Worker-1 READY at offset 420
+Source READY at offset 420
+RECOVERY COMPLETE | replayed=7 | restart=445.099 ms | replay=40.074 ms | recovery=489.987 ms
+CHECKPOINT 43 COMMITTED | offset=430 | interval=10 | bytes=225 | duration=98.526 ms
+CHECKPOINT 44 COMMITTED | offset=440 | interval=10 | bytes=222 | duration=3.989 ms
+CHECKPOINT 45 COMMITTED | offset=450 | interval=10 | bytes=222 | duration=3.765 ms
+CHECKPOINT 46 COMMITTED | offset=460 | interval=10 | bytes=222 | duration=3.368 ms
+CHECKPOINT 47 COMMITTED | offset=470 | interval=10 | bytes=225 | duration=3.165 ms
+CHECKPOINT 48 COMMITTED | offset=480 | interval=10 | bytes=225 | duration=3.646 ms
+CHECKPOINT 49 COMMITTED | offset=490 | interval=10 | bytes=225 | duration=3.345 ms
+CHECKPOINT 50 COMMITTED | offset=500 | interval=10 | bytes=225 | duration=3.385 ms
+CHECKPOINT 51 COMMITTED | offset=510 | interval=10 | bytes=225 | duration=3.249 ms
+CHECKPOINT 52 COMMITTED | offset=520 | interval=10 | bytes=225 | duration=3.091 ms
+CHECKPOINT 53 COMMITTED | offset=530 | interval=10 | bytes=222 | duration=3.102 ms
+CHECKPOINT 54 COMMITTED | offset=540 | interval=10 | bytes=225 | duration=3.101 ms
+CHECKPOINT 55 COMMITTED | offset=550 | interval=10 | bytes=225 | duration=3.211 ms
+CHECKPOINT 56 COMMITTED | offset=560 | interval=10 | bytes=225 | duration=2.941 ms
+CHECKPOINT 57 COMMITTED | offset=570 | interval=10 | bytes=222 | duration=4.757 ms
+CHECKPOINT 58 COMMITTED | offset=580 | interval=10 | bytes=225 | duration=3.848 ms
+CHECKPOINT 59 COMMITTED | offset=590 | interval=10 | bytes=225 | duration=3.356 ms
+CHECKPOINT 60 COMMITTED | offset=600 | interval=10 | bytes=228 | duration=2.966 ms
+CHECKPOINT 61 COMMITTED | offset=610 | interval=10 | bytes=228 | duration=3.258 ms
+CHECKPOINT 62 COMMITTED | offset=620 | interval=10 | bytes=225 | duration=3.382 ms
+CHECKPOINT 63 COMMITTED | offset=630 | interval=10 | bytes=228 | duration=3.278 ms
+CHECKPOINT 64 COMMITTED | offset=640 | interval=10 | bytes=228 | duration=3.134 ms
+CHECKPOINT 65 COMMITTED | offset=650 | interval=10 | bytes=228 | duration=3.083 ms
+CHECKPOINT 66 COMMITTED | offset=660 | interval=10 | bytes=225 | duration=3.560 ms
+CHECKPOINT 67 COMMITTED | offset=670 | interval=10 | bytes=225 | duration=3.197 ms
+CHECKPOINT 68 COMMITTED | offset=680 | interval=10 | bytes=228 | duration=3.101 ms
+CHECKPOINT 69 COMMITTED | offset=690 | interval=10 | bytes=228 | duration=2.835 ms
+CHECKPOINT 70 COMMITTED | offset=700 | interval=10 | bytes=225 | duration=2.998 ms
+CHECKPOINT 71 COMMITTED | offset=710 | interval=10 | bytes=228 | duration=3.040 ms
+CHECKPOINT 72 COMMITTED | offset=720 | interval=10 | bytes=228 | duration=2.876 ms
+CHECKPOINT 73 COMMITTED | offset=730 | interval=10 | bytes=228 | duration=3.076 ms
+CHECKPOINT 74 COMMITTED | offset=740 | interval=10 | bytes=225 | duration=2.870 ms
+CHECKPOINT 75 COMMITTED | offset=750 | interval=10 | bytes=228 | duration=3.039 ms
+CHECKPOINT 76 COMMITTED | offset=760 | interval=10 | bytes=228 | duration=2.788 ms
+CHECKPOINT 77 COMMITTED | offset=770 | interval=10 | bytes=228 | duration=3.503 ms
+CHECKPOINT 78 COMMITTED | offset=780 | interval=10 | bytes=225 | duration=3.465 ms
+CHECKPOINT 79 COMMITTED | offset=790 | interval=10 | bytes=225 | duration=3.053 ms
+CHECKPOINT 80 COMMITTED | offset=800 | interval=10 | bytes=228 | duration=3.196 ms
+CHECKPOINT 81 COMMITTED | offset=810 | interval=10 | bytes=228 | duration=3.277 ms
+
+INJECTING Worker-2 crash at event 811
+Restoring checkpoint 81 at event 810
+Worker-3 READY at offset 810
+Worker-2 READY at offset 810
+Worker-1 READY at offset 810
+Source READY at offset 810
+RECOVERY COMPLETE | replayed=1 | restart=482.421 ms | replay=36.168 ms | recovery=523.549 ms
+CHECKPOINT 82 COMMITTED | offset=820 | interval=10 | bytes=225 | duration=99.989 ms
+CHECKPOINT 83 COMMITTED | offset=830 | interval=10 | bytes=225 | duration=3.724 ms
+CHECKPOINT 84 COMMITTED | offset=840 | interval=10 | bytes=228 | duration=3.679 ms
+CHECKPOINT 85 COMMITTED | offset=850 | interval=10 | bytes=228 | duration=3.251 ms
+CHECKPOINT 86 COMMITTED | offset=860 | interval=10 | bytes=222 | duration=3.350 ms
+CHECKPOINT 87 COMMITTED | offset=870 | interval=10 | bytes=222 | duration=3.859 ms
+CHECKPOINT 88 COMMITTED | offset=880 | interval=10 | bytes=228 | duration=3.291 ms
+CHECKPOINT 89 COMMITTED | offset=890 | interval=10 | bytes=228 | duration=3.073 ms
+CHECKPOINT 90 COMMITTED | offset=900 | interval=10 | bytes=225 | duration=4.366 ms
+CHECKPOINT 91 COMMITTED | offset=910 | interval=10 | bytes=225 | duration=2.817 ms
+CHECKPOINT 92 COMMITTED | offset=920 | interval=10 | bytes=228 | duration=2.881 ms
+CHECKPOINT 93 COMMITTED | offset=930 | interval=10 | bytes=228 | duration=2.948 ms
+CHECKPOINT 94 COMMITTED | offset=940 | interval=10 | bytes=225 | duration=3.078 ms
+CHECKPOINT 95 COMMITTED | offset=950 | interval=10 | bytes=225 | duration=2.674 ms
+CHECKPOINT 96 COMMITTED | offset=960 | interval=10 | bytes=228 | duration=2.731 ms
+CHECKPOINT 97 COMMITTED | offset=970 | interval=10 | bytes=228 | duration=3.326 ms
+CHECKPOINT 98 COMMITTED | offset=980 | interval=10 | bytes=228 | duration=3.131 ms
+CHECKPOINT 99 COMMITTED | offset=990 | interval=10 | bytes=225 | duration=3.689 ms
+CHECKPOINT 100 COMMITTED | offset=1000 | interval=10 | bytes=231 | duration=3.062 ms
+Worker-1 correctness: PASS
+Worker-3 correctness: PASS
+Worker-2 correctness: PASS
+Expected final state: count=1000, avg=32.29 C, min=24.50 C, max=45.20 C, highTempCount=166
+Final durable state: PASS
+
+========== INTEGRATED RESULTS ==========
+Mode: FIXED
+Total events: 1000
+Completed checkpoints: 100
+Worker crashes: 3
+Events replayed: 11
+Final interval: 10
+Average checkpoint duration: 7.598 ms
+Total checkpoint duration: 759.818 ms
+Total checkpoint bytes: 22248
+Total restart duration: 1375.661 ms
+Total replay duration: 112.931 ms
+Total recovery duration: 1507.361 ms
+Total elapsed time: 2941.777 ms
+Effective throughput: 339.931 events/sec
+Correctness: PASS
+Output directory: /Users/sadhvikoli/distributed-stream-processing/stream-processor/integrated-checkpoints/fixed-8896547431448796637

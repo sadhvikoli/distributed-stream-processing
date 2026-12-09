@@ -1,0 +1,131 @@
+Mode: FIXED
+Total events: 1000
+Injected failures: []
+Storage: integrated-checkpoints/fixed-14813947793907461505
+Worker-3 READY at offset 0
+Worker-2 READY at offset 0
+Worker-1 READY at offset 0
+Source READY at offset 0
+CHECKPOINT 1 COMMITTED | offset=10 | interval=10 | bytes=180 | duration=135.226 ms
+CHECKPOINT 2 COMMITTED | offset=20 | interval=10 | bytes=180 | duration=4.555 ms
+CHECKPOINT 3 COMMITTED | offset=30 | interval=10 | bytes=216 | duration=4.526 ms
+CHECKPOINT 4 COMMITTED | offset=40 | interval=10 | bytes=219 | duration=4.025 ms
+CHECKPOINT 5 COMMITTED | offset=50 | interval=10 | bytes=219 | duration=3.731 ms
+CHECKPOINT 6 COMMITTED | offset=60 | interval=10 | bytes=222 | duration=4.051 ms
+CHECKPOINT 7 COMMITTED | offset=70 | interval=10 | bytes=222 | duration=3.768 ms
+CHECKPOINT 8 COMMITTED | offset=80 | interval=10 | bytes=186 | duration=3.534 ms
+CHECKPOINT 9 COMMITTED | offset=90 | interval=10 | bytes=222 | duration=3.702 ms
+CHECKPOINT 10 COMMITTED | offset=100 | interval=10 | bytes=225 | duration=3.459 ms
+CHECKPOINT 11 COMMITTED | offset=110 | interval=10 | bytes=225 | duration=3.594 ms
+CHECKPOINT 12 COMMITTED | offset=120 | interval=10 | bytes=222 | duration=3.652 ms
+CHECKPOINT 13 COMMITTED | offset=130 | interval=10 | bytes=222 | duration=4.113 ms
+CHECKPOINT 14 COMMITTED | offset=140 | interval=10 | bytes=222 | duration=3.184 ms
+CHECKPOINT 15 COMMITTED | offset=150 | interval=10 | bytes=222 | duration=4.012 ms
+CHECKPOINT 16 COMMITTED | offset=160 | interval=10 | bytes=225 | duration=5.320 ms
+CHECKPOINT 17 COMMITTED | offset=170 | interval=10 | bytes=222 | duration=4.102 ms
+CHECKPOINT 18 COMMITTED | offset=180 | interval=10 | bytes=222 | duration=4.572 ms
+CHECKPOINT 19 COMMITTED | offset=190 | interval=10 | bytes=222 | duration=3.853 ms
+CHECKPOINT 20 COMMITTED | offset=200 | interval=10 | bytes=225 | duration=4.057 ms
+CHECKPOINT 21 COMMITTED | offset=210 | interval=10 | bytes=222 | duration=3.911 ms
+CHECKPOINT 22 COMMITTED | offset=220 | interval=10 | bytes=222 | duration=4.687 ms
+CHECKPOINT 23 COMMITTED | offset=230 | interval=10 | bytes=222 | duration=3.620 ms
+CHECKPOINT 24 COMMITTED | offset=240 | interval=10 | bytes=222 | duration=4.275 ms
+CHECKPOINT 25 COMMITTED | offset=250 | interval=10 | bytes=222 | duration=4.691 ms
+CHECKPOINT 26 COMMITTED | offset=260 | interval=10 | bytes=222 | duration=3.720 ms
+CHECKPOINT 27 COMMITTED | offset=270 | interval=10 | bytes=222 | duration=3.198 ms
+CHECKPOINT 28 COMMITTED | offset=280 | interval=10 | bytes=222 | duration=4.416 ms
+CHECKPOINT 29 COMMITTED | offset=290 | interval=10 | bytes=222 | duration=3.042 ms
+CHECKPOINT 30 COMMITTED | offset=300 | interval=10 | bytes=222 | duration=3.455 ms
+CHECKPOINT 31 COMMITTED | offset=310 | interval=10 | bytes=225 | duration=3.730 ms
+CHECKPOINT 32 COMMITTED | offset=320 | interval=10 | bytes=225 | duration=3.101 ms
+CHECKPOINT 33 COMMITTED | offset=330 | interval=10 | bytes=192 | duration=2.915 ms
+CHECKPOINT 34 COMMITTED | offset=340 | interval=10 | bytes=192 | duration=3.309 ms
+CHECKPOINT 35 COMMITTED | offset=350 | interval=10 | bytes=192 | duration=3.403 ms
+CHECKPOINT 36 COMMITTED | offset=360 | interval=10 | bytes=225 | duration=3.810 ms
+CHECKPOINT 37 COMMITTED | offset=370 | interval=10 | bytes=225 | duration=3.745 ms
+CHECKPOINT 38 COMMITTED | offset=380 | interval=10 | bytes=225 | duration=4.006 ms
+CHECKPOINT 39 COMMITTED | offset=390 | interval=10 | bytes=225 | duration=3.793 ms
+CHECKPOINT 40 COMMITTED | offset=400 | interval=10 | bytes=225 | duration=3.290 ms
+CHECKPOINT 41 COMMITTED | offset=410 | interval=10 | bytes=225 | duration=3.024 ms
+CHECKPOINT 42 COMMITTED | offset=420 | interval=10 | bytes=225 | duration=2.554 ms
+CHECKPOINT 43 COMMITTED | offset=430 | interval=10 | bytes=225 | duration=3.302 ms
+CHECKPOINT 44 COMMITTED | offset=440 | interval=10 | bytes=222 | duration=2.541 ms
+CHECKPOINT 45 COMMITTED | offset=450 | interval=10 | bytes=222 | duration=2.423 ms
+CHECKPOINT 46 COMMITTED | offset=460 | interval=10 | bytes=222 | duration=2.717 ms
+CHECKPOINT 47 COMMITTED | offset=470 | interval=10 | bytes=225 | duration=2.373 ms
+CHECKPOINT 48 COMMITTED | offset=480 | interval=10 | bytes=225 | duration=2.444 ms
+CHECKPOINT 49 COMMITTED | offset=490 | interval=10 | bytes=225 | duration=2.563 ms
+CHECKPOINT 50 COMMITTED | offset=500 | interval=10 | bytes=225 | duration=2.600 ms
+CHECKPOINT 51 COMMITTED | offset=510 | interval=10 | bytes=225 | duration=2.565 ms
+CHECKPOINT 52 COMMITTED | offset=520 | interval=10 | bytes=225 | duration=2.697 ms
+CHECKPOINT 53 COMMITTED | offset=530 | interval=10 | bytes=222 | duration=2.584 ms
+CHECKPOINT 54 COMMITTED | offset=540 | interval=10 | bytes=225 | duration=2.501 ms
+CHECKPOINT 55 COMMITTED | offset=550 | interval=10 | bytes=225 | duration=2.657 ms
+CHECKPOINT 56 COMMITTED | offset=560 | interval=10 | bytes=225 | duration=2.681 ms
+CHECKPOINT 57 COMMITTED | offset=570 | interval=10 | bytes=222 | duration=3.065 ms
+CHECKPOINT 58 COMMITTED | offset=580 | interval=10 | bytes=225 | duration=3.353 ms
+CHECKPOINT 59 COMMITTED | offset=590 | interval=10 | bytes=225 | duration=2.479 ms
+CHECKPOINT 60 COMMITTED | offset=600 | interval=10 | bytes=228 | duration=2.695 ms
+CHECKPOINT 61 COMMITTED | offset=610 | interval=10 | bytes=228 | duration=2.793 ms
+CHECKPOINT 62 COMMITTED | offset=620 | interval=10 | bytes=225 | duration=2.844 ms
+CHECKPOINT 63 COMMITTED | offset=630 | interval=10 | bytes=228 | duration=2.892 ms
+CHECKPOINT 64 COMMITTED | offset=640 | interval=10 | bytes=228 | duration=3.290 ms
+CHECKPOINT 65 COMMITTED | offset=650 | interval=10 | bytes=228 | duration=2.599 ms
+CHECKPOINT 66 COMMITTED | offset=660 | interval=10 | bytes=225 | duration=3.064 ms
+CHECKPOINT 67 COMMITTED | offset=670 | interval=10 | bytes=225 | duration=2.370 ms
+CHECKPOINT 68 COMMITTED | offset=680 | interval=10 | bytes=228 | duration=2.426 ms
+CHECKPOINT 69 COMMITTED | offset=690 | interval=10 | bytes=228 | duration=3.091 ms
+CHECKPOINT 70 COMMITTED | offset=700 | interval=10 | bytes=225 | duration=3.103 ms
+CHECKPOINT 71 COMMITTED | offset=710 | interval=10 | bytes=228 | duration=2.914 ms
+CHECKPOINT 72 COMMITTED | offset=720 | interval=10 | bytes=228 | duration=2.515 ms
+CHECKPOINT 73 COMMITTED | offset=730 | interval=10 | bytes=228 | duration=2.992 ms
+CHECKPOINT 74 COMMITTED | offset=740 | interval=10 | bytes=225 | duration=5.049 ms
+CHECKPOINT 75 COMMITTED | offset=750 | interval=10 | bytes=228 | duration=5.138 ms
+CHECKPOINT 76 COMMITTED | offset=760 | interval=10 | bytes=228 | duration=5.058 ms
+CHECKPOINT 77 COMMITTED | offset=770 | interval=10 | bytes=228 | duration=5.631 ms
+CHECKPOINT 78 COMMITTED | offset=780 | interval=10 | bytes=225 | duration=4.065 ms
+CHECKPOINT 79 COMMITTED | offset=790 | interval=10 | bytes=225 | duration=4.042 ms
+CHECKPOINT 80 COMMITTED | offset=800 | interval=10 | bytes=228 | duration=3.197 ms
+CHECKPOINT 81 COMMITTED | offset=810 | interval=10 | bytes=228 | duration=4.946 ms
+CHECKPOINT 82 COMMITTED | offset=820 | interval=10 | bytes=225 | duration=4.174 ms
+CHECKPOINT 83 COMMITTED | offset=830 | interval=10 | bytes=225 | duration=5.940 ms
+CHECKPOINT 84 COMMITTED | offset=840 | interval=10 | bytes=228 | duration=6.675 ms
+CHECKPOINT 85 COMMITTED | offset=850 | interval=10 | bytes=228 | duration=7.950 ms
+CHECKPOINT 86 COMMITTED | offset=860 | interval=10 | bytes=222 | duration=5.698 ms
+CHECKPOINT 87 COMMITTED | offset=870 | interval=10 | bytes=222 | duration=5.320 ms
+CHECKPOINT 88 COMMITTED | offset=880 | interval=10 | bytes=228 | duration=5.223 ms
+CHECKPOINT 89 COMMITTED | offset=890 | interval=10 | bytes=228 | duration=6.210 ms
+CHECKPOINT 90 COMMITTED | offset=900 | interval=10 | bytes=225 | duration=6.495 ms
+CHECKPOINT 91 COMMITTED | offset=910 | interval=10 | bytes=225 | duration=6.472 ms
+CHECKPOINT 92 COMMITTED | offset=920 | interval=10 | bytes=228 | duration=5.696 ms
+CHECKPOINT 93 COMMITTED | offset=930 | interval=10 | bytes=228 | duration=5.097 ms
+CHECKPOINT 94 COMMITTED | offset=940 | interval=10 | bytes=225 | duration=5.074 ms
+CHECKPOINT 95 COMMITTED | offset=950 | interval=10 | bytes=225 | duration=4.522 ms
+CHECKPOINT 96 COMMITTED | offset=960 | interval=10 | bytes=228 | duration=11.981 ms
+CHECKPOINT 97 COMMITTED | offset=970 | interval=10 | bytes=228 | duration=9.221 ms
+CHECKPOINT 98 COMMITTED | offset=980 | interval=10 | bytes=228 | duration=3.467 ms
+CHECKPOINT 99 COMMITTED | offset=990 | interval=10 | bytes=225 | duration=2.773 ms
+CHECKPOINT 100 COMMITTED | offset=1000 | interval=10 | bytes=231 | duration=9.812 ms
+Worker-3 correctness: PASS
+Worker-1 correctness: PASS
+Worker-2 correctness: PASS
+Expected final state: count=1000, avg=32.29 C, min=24.50 C, max=45.20 C, highTempCount=166
+Final durable state: PASS
+
+========== INTEGRATED RESULTS ==========
+Mode: FIXED
+Total events: 1000
+Completed checkpoints: 100
+Worker crashes: 0
+Events replayed: 0
+Final interval: 10
+Average checkpoint duration: 5.308 ms
+Total checkpoint duration: 530.785 ms
+Total checkpoint bytes: 22248
+Total restart duration: 0.000 ms
+Total replay duration: 0.000 ms
+Total recovery duration: 0.000 ms
+Total elapsed time: 1150.011 ms
+Effective throughput: 869.557 events/sec
+Correctness: PASS
+Output directory: /Users/sadhvikoli/distributed-stream-processing/stream-processor/integrated-checkpoints/fixed-14813947793907461505

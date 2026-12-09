@@ -1,0 +1,149 @@
+Mode: ADAPTIVE
+Total events: 1000
+Injected failures: [173, 427, 811]
+Storage: integrated-checkpoints/adaptive-6225446233770866078
+Worker-3 READY at offset 0
+Worker-2 READY at offset 0
+Worker-1 READY at offset 0
+Source READY at offset 0
+CHECKPOINT 1 COMMITTED | offset=10 | interval=10 | bytes=180 | duration=135.209 ms
+CHECKPOINT 2 COMMITTED | offset=20 | interval=10 | bytes=180 | duration=4.422 ms
+CHECKPOINT 3 COMMITTED | offset=30 | interval=10 | bytes=216 | duration=4.454 ms
+ADAPTIVE interval increased: 10 -> 12
+CHECKPOINT 4 COMMITTED | offset=42 | interval=12 | bytes=219 | duration=4.069 ms
+CHECKPOINT 5 COMMITTED | offset=54 | interval=12 | bytes=219 | duration=3.893 ms
+CHECKPOINT 6 COMMITTED | offset=66 | interval=12 | bytes=222 | duration=3.662 ms
+ADAPTIVE interval increased: 12 -> 14
+CHECKPOINT 7 COMMITTED | offset=80 | interval=14 | bytes=186 | duration=3.601 ms
+CHECKPOINT 8 COMMITTED | offset=94 | interval=14 | bytes=222 | duration=3.894 ms
+CHECKPOINT 9 COMMITTED | offset=108 | interval=14 | bytes=225 | duration=3.524 ms
+ADAPTIVE interval increased: 14 -> 16
+CHECKPOINT 10 COMMITTED | offset=124 | interval=16 | bytes=222 | duration=3.643 ms
+CHECKPOINT 11 COMMITTED | offset=140 | interval=16 | bytes=222 | duration=3.700 ms
+CHECKPOINT 12 COMMITTED | offset=156 | interval=16 | bytes=222 | duration=3.166 ms
+ADAPTIVE interval increased: 16 -> 18
+
+INJECTING Worker-2 crash at event 173
+Restoring checkpoint 12 at event 156
+Worker-3 READY at offset 156
+Worker-2 READY at offset 156
+Worker-1 READY at offset 156
+Source READY at offset 156
+RECOVERY COMPLETE | replayed=17 | restart=440.915 ms | replay=39.821 ms | recovery=489.059 ms
+ADAPTIVE interval after failure: 18 -> 5
+CHECKPOINT 13 COMMITTED | offset=178 | interval=5 | bytes=222 | duration=97.308 ms
+CHECKPOINT 14 COMMITTED | offset=183 | interval=5 | bytes=222 | duration=4.111 ms
+CHECKPOINT 15 COMMITTED | offset=188 | interval=5 | bytes=222 | duration=3.864 ms
+ADAPTIVE interval increased: 5 -> 7
+CHECKPOINT 16 COMMITTED | offset=195 | interval=7 | bytes=222 | duration=3.438 ms
+CHECKPOINT 17 COMMITTED | offset=202 | interval=7 | bytes=225 | duration=3.490 ms
+CHECKPOINT 18 COMMITTED | offset=209 | interval=7 | bytes=222 | duration=3.614 ms
+ADAPTIVE interval increased: 7 -> 9
+CHECKPOINT 19 COMMITTED | offset=218 | interval=9 | bytes=222 | duration=3.536 ms
+CHECKPOINT 20 COMMITTED | offset=227 | interval=9 | bytes=222 | duration=3.472 ms
+CHECKPOINT 21 COMMITTED | offset=236 | interval=9 | bytes=222 | duration=3.159 ms
+ADAPTIVE interval increased: 9 -> 11
+CHECKPOINT 22 COMMITTED | offset=247 | interval=11 | bytes=222 | duration=3.503 ms
+CHECKPOINT 23 COMMITTED | offset=258 | interval=11 | bytes=222 | duration=3.220 ms
+CHECKPOINT 24 COMMITTED | offset=269 | interval=11 | bytes=222 | duration=3.333 ms
+ADAPTIVE interval increased: 11 -> 13
+CHECKPOINT 25 COMMITTED | offset=282 | interval=13 | bytes=222 | duration=3.694 ms
+CHECKPOINT 26 COMMITTED | offset=295 | interval=13 | bytes=222 | duration=3.041 ms
+CHECKPOINT 27 COMMITTED | offset=308 | interval=13 | bytes=222 | duration=5.442 ms
+ADAPTIVE interval increased: 13 -> 15
+CHECKPOINT 28 COMMITTED | offset=323 | interval=15 | bytes=225 | duration=4.093 ms
+CHECKPOINT 29 COMMITTED | offset=338 | interval=15 | bytes=225 | duration=3.601 ms
+CHECKPOINT 30 COMMITTED | offset=353 | interval=15 | bytes=192 | duration=3.711 ms
+ADAPTIVE interval increased: 15 -> 17
+CHECKPOINT 31 COMMITTED | offset=370 | interval=17 | bytes=225 | duration=3.486 ms
+CHECKPOINT 32 COMMITTED | offset=387 | interval=17 | bytes=225 | duration=3.822 ms
+CHECKPOINT 33 COMMITTED | offset=404 | interval=17 | bytes=225 | duration=3.488 ms
+ADAPTIVE interval increased: 17 -> 19
+CHECKPOINT 34 COMMITTED | offset=423 | interval=19 | bytes=225 | duration=3.617 ms
+
+INJECTING Worker-2 crash at event 427
+Restoring checkpoint 34 at event 423
+Worker-3 READY at offset 423
+Worker-2 READY at offset 423
+Worker-1 READY at offset 423
+Source READY at offset 423
+RECOVERY COMPLETE | replayed=4 | restart=447.117 ms | replay=37.156 ms | recovery=489.348 ms
+ADAPTIVE interval after failure: 19 -> 17
+CHECKPOINT 35 COMMITTED | offset=444 | interval=17 | bytes=222 | duration=96.788 ms
+CHECKPOINT 36 COMMITTED | offset=461 | interval=17 | bytes=222 | duration=3.699 ms
+CHECKPOINT 37 COMMITTED | offset=478 | interval=17 | bytes=225 | duration=3.741 ms
+ADAPTIVE interval increased: 17 -> 19
+CHECKPOINT 38 COMMITTED | offset=497 | interval=19 | bytes=225 | duration=3.386 ms
+CHECKPOINT 39 COMMITTED | offset=516 | interval=19 | bytes=225 | duration=3.900 ms
+CHECKPOINT 40 COMMITTED | offset=535 | interval=19 | bytes=222 | duration=3.324 ms
+ADAPTIVE interval increased: 19 -> 20
+CHECKPOINT 41 COMMITTED | offset=555 | interval=20 | bytes=225 | duration=3.681 ms
+CHECKPOINT 42 COMMITTED | offset=575 | interval=20 | bytes=222 | duration=3.827 ms
+CHECKPOINT 43 COMMITTED | offset=595 | interval=20 | bytes=225 | duration=4.279 ms
+CHECKPOINT 44 COMMITTED | offset=615 | interval=20 | bytes=225 | duration=3.600 ms
+CHECKPOINT 45 COMMITTED | offset=635 | interval=20 | bytes=228 | duration=3.235 ms
+CHECKPOINT 46 COMMITTED | offset=655 | interval=20 | bytes=225 | duration=3.802 ms
+CHECKPOINT 47 COMMITTED | offset=675 | interval=20 | bytes=228 | duration=3.624 ms
+CHECKPOINT 48 COMMITTED | offset=695 | interval=20 | bytes=225 | duration=3.311 ms
+CHECKPOINT 49 COMMITTED | offset=715 | interval=20 | bytes=228 | duration=3.352 ms
+CHECKPOINT 50 COMMITTED | offset=735 | interval=20 | bytes=225 | duration=3.578 ms
+CHECKPOINT 51 COMMITTED | offset=755 | interval=20 | bytes=228 | duration=3.097 ms
+CHECKPOINT 52 COMMITTED | offset=775 | interval=20 | bytes=228 | duration=3.853 ms
+CHECKPOINT 53 COMMITTED | offset=795 | interval=20 | bytes=228 | duration=3.937 ms
+
+INJECTING Worker-2 crash at event 811
+Restoring checkpoint 53 at event 795
+Worker-3 READY at offset 795
+Worker-2 READY at offset 795
+Worker-1 READY at offset 795
+Source READY at offset 795
+RECOVERY COMPLETE | replayed=16 | restart=431.972 ms | replay=40.393 ms | recovery=477.534 ms
+ADAPTIVE interval after failure: 20 -> 5
+CHECKPOINT 54 COMMITTED | offset=816 | interval=5 | bytes=225 | duration=96.123 ms
+CHECKPOINT 55 COMMITTED | offset=821 | interval=5 | bytes=225 | duration=3.812 ms
+CHECKPOINT 56 COMMITTED | offset=826 | interval=5 | bytes=225 | duration=3.635 ms
+ADAPTIVE interval increased: 5 -> 7
+CHECKPOINT 57 COMMITTED | offset=833 | interval=7 | bytes=225 | duration=3.677 ms
+CHECKPOINT 58 COMMITTED | offset=840 | interval=7 | bytes=228 | duration=3.237 ms
+CHECKPOINT 59 COMMITTED | offset=847 | interval=7 | bytes=228 | duration=3.548 ms
+ADAPTIVE interval increased: 7 -> 9
+CHECKPOINT 60 COMMITTED | offset=856 | interval=9 | bytes=222 | duration=3.177 ms
+CHECKPOINT 61 COMMITTED | offset=865 | interval=9 | bytes=222 | duration=3.315 ms
+CHECKPOINT 62 COMMITTED | offset=874 | interval=9 | bytes=222 | duration=3.233 ms
+ADAPTIVE interval increased: 9 -> 11
+CHECKPOINT 63 COMMITTED | offset=885 | interval=11 | bytes=228 | duration=3.152 ms
+CHECKPOINT 64 COMMITTED | offset=896 | interval=11 | bytes=228 | duration=3.277 ms
+CHECKPOINT 65 COMMITTED | offset=907 | interval=11 | bytes=225 | duration=3.330 ms
+ADAPTIVE interval increased: 11 -> 13
+CHECKPOINT 66 COMMITTED | offset=920 | interval=13 | bytes=228 | duration=3.557 ms
+CHECKPOINT 67 COMMITTED | offset=933 | interval=13 | bytes=228 | duration=2.888 ms
+CHECKPOINT 68 COMMITTED | offset=946 | interval=13 | bytes=225 | duration=3.923 ms
+ADAPTIVE interval increased: 13 -> 15
+CHECKPOINT 69 COMMITTED | offset=961 | interval=15 | bytes=228 | duration=3.984 ms
+CHECKPOINT 70 COMMITTED | offset=976 | interval=15 | bytes=228 | duration=4.058 ms
+CHECKPOINT 71 COMMITTED | offset=991 | interval=15 | bytes=225 | duration=3.493 ms
+ADAPTIVE interval increased: 15 -> 17
+CHECKPOINT 72 COMMITTED | offset=1000 | interval=17 | bytes=231 | duration=3.025 ms
+Worker-1 correctness: PASS
+Worker-2 correctness: PASS
+Worker-3 correctness: PASS
+Expected final state: count=1000, avg=32.29 C, min=24.50 C, max=45.20 C, highTempCount=166
+Final durable state: PASS
+
+========== INTEGRATED RESULTS ==========
+Mode: ADAPTIVE
+Total events: 1000
+Completed checkpoints: 72
+Worker crashes: 3
+Events replayed: 37
+Final interval: 17
+Average checkpoint duration: 9.330 ms
+Total checkpoint duration: 671.727 ms
+Total checkpoint bytes: 15987
+Total restart duration: 1320.004 ms
+Total replay duration: 117.370 ms
+Total recovery duration: 1455.941 ms
+Total elapsed time: 2777.699 ms
+Effective throughput: 360.010 events/sec
+Correctness: PASS
+Output directory: /Users/sadhvikoli/distributed-stream-processing/stream-processor/integrated-checkpoints/adaptive-6225446233770866078
