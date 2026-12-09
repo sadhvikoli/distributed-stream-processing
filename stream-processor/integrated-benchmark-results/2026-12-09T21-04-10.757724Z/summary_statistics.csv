@@ -1,0 +1,53 @@
+scenario,metric,n,mean,sd,min,max
+"fixed-stable","Total events",5,1000.00000,0.00000,1000.00000,1000.00000
+"fixed-stable","Completed checkpoints",5,100.00000,0.00000,100.00000,100.00000
+"fixed-stable","Worker crashes",5,0.00000,0.00000,0.00000,0.00000
+"fixed-stable","Events replayed",5,0.00000,0.00000,0.00000,0.00000
+"fixed-stable","Final interval",5,10.00000,0.00000,10.00000,10.00000
+"fixed-stable","Average checkpoint duration",5,5.47480,0.79742,4.88000,6.86700
+"fixed-stable","Total checkpoint duration",5,547.48700,79.71586,488.04900,686.66600
+"fixed-stable","Total checkpoint bytes",5,22248.00000,0.00000,22248.00000,22248.00000
+"fixed-stable","Total restart duration",5,0.00000,0.00000,0.00000,0.00000
+"fixed-stable","Total replay duration",5,0.00000,0.00000,0.00000,0.00000
+"fixed-stable","Total recovery duration",5,0.00000,0.00000,0.00000,0.00000
+"fixed-stable","Total elapsed time",5,1214.75860,207.00505,1105.14700,1583.68400
+"fixed-stable","Effective throughput",5,839.14380,116.95531,631.43900,904.85700
+"adaptive-stable","Total events",5,1000.00000,0.00000,1000.00000,1000.00000
+"adaptive-stable","Completed checkpoints",5,55.00000,0.00000,55.00000,55.00000
+"adaptive-stable","Worker crashes",5,0.00000,0.00000,0.00000,0.00000
+"adaptive-stable","Events replayed",5,0.00000,0.00000,0.00000,0.00000
+"adaptive-stable","Final interval",5,20.00000,0.00000,20.00000,20.00000
+"adaptive-stable","Average checkpoint duration",5,6.19320,0.37981,5.82100,6.72700
+"adaptive-stable","Total checkpoint duration",5,340.62400,20.89104,320.16700,369.98300
+"adaptive-stable","Total checkpoint bytes",5,12156.00000,0.00000,12156.00000,12156.00000
+"adaptive-stable","Total restart duration",5,0.00000,0.00000,0.00000,0.00000
+"adaptive-stable","Total replay duration",5,0.00000,0.00000,0.00000,0.00000
+"adaptive-stable","Total recovery duration",5,0.00000,0.00000,0.00000,0.00000
+"adaptive-stable","Total elapsed time",5,907.14480,44.07041,861.98700,964.93400
+"adaptive-stable","Effective throughput",5,1104.43540,53.42708,1036.34100,1160.11000
+"fixed-failure","Total events",5,1000.00000,0.00000,1000.00000,1000.00000
+"fixed-failure","Completed checkpoints",5,100.00000,0.00000,100.00000,100.00000
+"fixed-failure","Worker crashes",5,3.00000,0.00000,3.00000,3.00000
+"fixed-failure","Events replayed",5,11.00000,0.00000,11.00000,11.00000
+"fixed-failure","Final interval",5,10.00000,0.00000,10.00000,10.00000
+"fixed-failure","Average checkpoint duration",5,7.58720,0.04438,7.52100,7.63700
+"fixed-failure","Total checkpoint duration",5,758.70480,4.45540,752.05400,763.67600
+"fixed-failure","Total checkpoint bytes",5,22248.00000,0.00000,22248.00000,22248.00000
+"fixed-failure","Total restart duration",5,1373.20500,9.94894,1359.03200,1384.11100
+"fixed-failure","Total replay duration",5,110.90960,1.66209,109.13600,112.93100
+"fixed-failure","Total recovery duration",5,1503.50940,11.45073,1487.36600,1514.86500
+"fixed-failure","Total elapsed time",5,2941.91140,17.30485,2922.90700,2967.90900
+"fixed-failure","Effective throughput",5,339.92460,1.99417,336.93800,342.12500
+"adaptive-failure","Total events",5,1000.00000,0.00000,1000.00000,1000.00000
+"adaptive-failure","Completed checkpoints",5,72.00000,0.00000,72.00000,72.00000
+"adaptive-failure","Worker crashes",5,3.00000,0.00000,3.00000,3.00000
+"adaptive-failure","Events replayed",5,37.00000,0.00000,37.00000,37.00000
+"adaptive-failure","Final interval",5,17.00000,0.00000,17.00000,17.00000
+"adaptive-failure","Average checkpoint duration",5,9.56200,0.35425,9.33000,10.18800
+"adaptive-failure","Total checkpoint duration",5,688.45940,25.52611,671.72700,733.56600
+"adaptive-failure","Total checkpoint bytes",5,15987.00000,0.00000,15987.00000,15987.00000
+"adaptive-failure","Total restart duration",5,1312.07920,14.26721,1287.43700,1323.47200
+"adaptive-failure","Total replay duration",5,117.23980,0.19766,116.90500,117.39000
+"adaptive-failure","Total recovery duration",5,1448.77540,13.26810,1425.86400,1459.50800
+"adaptive-failure","Total elapsed time",5,2796.60420,21.00371,2777.69900,2832.66400
+"adaptive-failure","Effective throughput",5,357.59260,2.66427,353.02500,360.01000

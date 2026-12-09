@@ -1,0 +1,261 @@
+scenario,trial,metric,value
+"fixed-stable",1,"Total events",1000.00000
+"fixed-stable",1,"Completed checkpoints",100.00000
+"fixed-stable",1,"Worker crashes",0.00000
+"fixed-stable",1,"Events replayed",0.00000
+"fixed-stable",1,"Final interval",10.00000
+"fixed-stable",1,"Average checkpoint duration",6.86700
+"fixed-stable",1,"Total checkpoint duration",686.66600
+"fixed-stable",1,"Total checkpoint bytes",22248.00000
+"fixed-stable",1,"Total restart duration",0.00000
+"fixed-stable",1,"Total replay duration",0.00000
+"fixed-stable",1,"Total recovery duration",0.00000
+"fixed-stable",1,"Total elapsed time",1583.68400
+"fixed-stable",1,"Effective throughput",631.43900
+"adaptive-stable",1,"Total events",1000.00000
+"adaptive-stable",1,"Completed checkpoints",55.00000
+"adaptive-stable",1,"Worker crashes",0.00000
+"adaptive-stable",1,"Events replayed",0.00000
+"adaptive-stable",1,"Final interval",20.00000
+"adaptive-stable",1,"Average checkpoint duration",6.34200
+"adaptive-stable",1,"Total checkpoint duration",348.81200
+"adaptive-stable",1,"Total checkpoint bytes",12156.00000
+"adaptive-stable",1,"Total restart duration",0.00000
+"adaptive-stable",1,"Total replay duration",0.00000
+"adaptive-stable",1,"Total recovery duration",0.00000
+"adaptive-stable",1,"Total elapsed time",931.38300
+"adaptive-stable",1,"Effective throughput",1073.67200
+"fixed-failure",1,"Total events",1000.00000
+"fixed-failure",1,"Completed checkpoints",100.00000
+"fixed-failure",1,"Worker crashes",3.00000
+"fixed-failure",1,"Events replayed",11.00000
+"fixed-failure",1,"Final interval",10.00000
+"fixed-failure",1,"Average checkpoint duration",7.63700
+"fixed-failure",1,"Total checkpoint duration",763.67600
+"fixed-failure",1,"Total checkpoint bytes",22248.00000
+"fixed-failure",1,"Total restart duration",1384.11100
+"fixed-failure",1,"Total replay duration",111.13200
+"fixed-failure",1,"Total recovery duration",1514.86500
+"fixed-failure",1,"Total elapsed time",2967.90900
+"fixed-failure",1,"Effective throughput",336.93800
+"adaptive-failure",1,"Total events",1000.00000
+"adaptive-failure",1,"Completed checkpoints",72.00000
+"adaptive-failure",1,"Worker crashes",3.00000
+"adaptive-failure",1,"Events replayed",37.00000
+"adaptive-failure",1,"Final interval",17.00000
+"adaptive-failure",1,"Average checkpoint duration",9.42700
+"adaptive-failure",1,"Total checkpoint duration",678.72400
+"adaptive-failure",1,"Total checkpoint bytes",15987.00000
+"adaptive-failure",1,"Total restart duration",1314.42400
+"adaptive-failure",1,"Total replay duration",117.30700
+"adaptive-failure",1,"Total recovery duration",1451.54400
+"adaptive-failure",1,"Total elapsed time",2789.67300
+"adaptive-failure",1,"Effective throughput",358.46500
+"adaptive-failure",2,"Total events",1000.00000
+"adaptive-failure",2,"Completed checkpoints",72.00000
+"adaptive-failure",2,"Worker crashes",3.00000
+"adaptive-failure",2,"Events replayed",37.00000
+"adaptive-failure",2,"Final interval",17.00000
+"adaptive-failure",2,"Average checkpoint duration",9.33000
+"adaptive-failure",2,"Total checkpoint duration",671.72700
+"adaptive-failure",2,"Total checkpoint bytes",15987.00000
+"adaptive-failure",2,"Total restart duration",1320.00400
+"adaptive-failure",2,"Total replay duration",117.37000
+"adaptive-failure",2,"Total recovery duration",1455.94100
+"adaptive-failure",2,"Total elapsed time",2777.69900
+"adaptive-failure",2,"Effective throughput",360.01000
+"fixed-failure",2,"Total events",1000.00000
+"fixed-failure",2,"Completed checkpoints",100.00000
+"fixed-failure",2,"Worker crashes",3.00000
+"fixed-failure",2,"Events replayed",11.00000
+"fixed-failure",2,"Final interval",10.00000
+"fixed-failure",2,"Average checkpoint duration",7.59800
+"fixed-failure",2,"Total checkpoint duration",759.81800
+"fixed-failure",2,"Total checkpoint bytes",22248.00000
+"fixed-failure",2,"Total restart duration",1375.66100
+"fixed-failure",2,"Total replay duration",112.93100
+"fixed-failure",2,"Total recovery duration",1507.36100
+"fixed-failure",2,"Total elapsed time",2941.77700
+"fixed-failure",2,"Effective throughput",339.93100
+"adaptive-stable",2,"Total events",1000.00000
+"adaptive-stable",2,"Completed checkpoints",55.00000
+"adaptive-stable",2,"Worker crashes",0.00000
+"adaptive-stable",2,"Events replayed",0.00000
+"adaptive-stable",2,"Final interval",20.00000
+"adaptive-stable",2,"Average checkpoint duration",6.24200
+"adaptive-stable",2,"Total checkpoint duration",343.30900
+"adaptive-stable",2,"Total checkpoint bytes",12156.00000
+"adaptive-stable",2,"Total restart duration",0.00000
+"adaptive-stable",2,"Total replay duration",0.00000
+"adaptive-stable",2,"Total recovery duration",0.00000
+"adaptive-stable",2,"Total elapsed time",912.40400
+"adaptive-stable",2,"Effective throughput",1096.00600
+"fixed-stable",2,"Total events",1000.00000
+"fixed-stable",2,"Completed checkpoints",100.00000
+"fixed-stable",2,"Worker crashes",0.00000
+"fixed-stable",2,"Events replayed",0.00000
+"fixed-stable",2,"Final interval",10.00000
+"fixed-stable",2,"Average checkpoint duration",5.04800
+"fixed-stable",2,"Total checkpoint duration",504.81200
+"fixed-stable",2,"Total checkpoint bytes",22248.00000
+"fixed-stable",2,"Total restart duration",0.00000
+"fixed-stable",2,"Total replay duration",0.00000
+"fixed-stable",2,"Total recovery duration",0.00000
+"fixed-stable",2,"Total elapsed time",1108.43500
+"fixed-stable",2,"Effective throughput",902.17300
+"fixed-stable",3,"Total events",1000.00000
+"fixed-stable",3,"Completed checkpoints",100.00000
+"fixed-stable",3,"Worker crashes",0.00000
+"fixed-stable",3,"Events replayed",0.00000
+"fixed-stable",3,"Final interval",10.00000
+"fixed-stable",3,"Average checkpoint duration",4.88000
+"fixed-stable",3,"Total checkpoint duration",488.04900
+"fixed-stable",3,"Total checkpoint bytes",22248.00000
+"fixed-stable",3,"Total restart duration",0.00000
+"fixed-stable",3,"Total replay duration",0.00000
+"fixed-stable",3,"Total recovery duration",0.00000
+"fixed-stable",3,"Total elapsed time",1105.14700
+"fixed-stable",3,"Effective throughput",904.85700
+"adaptive-stable",3,"Total events",1000.00000
+"adaptive-stable",3,"Completed checkpoints",55.00000
+"adaptive-stable",3,"Worker crashes",0.00000
+"adaptive-stable",3,"Events replayed",0.00000
+"adaptive-stable",3,"Final interval",20.00000
+"adaptive-stable",3,"Average checkpoint duration",5.83400
+"adaptive-stable",3,"Total checkpoint duration",320.84900
+"adaptive-stable",3,"Total checkpoint bytes",12156.00000
+"adaptive-stable",3,"Total restart duration",0.00000
+"adaptive-stable",3,"Total replay duration",0.00000
+"adaptive-stable",3,"Total recovery duration",0.00000
+"adaptive-stable",3,"Total elapsed time",861.98700
+"adaptive-stable",3,"Effective throughput",1160.11000
+"fixed-failure",3,"Total events",1000.00000
+"fixed-failure",3,"Completed checkpoints",100.00000
+"fixed-failure",3,"Worker crashes",3.00000
+"fixed-failure",3,"Events replayed",11.00000
+"fixed-failure",3,"Final interval",10.00000
+"fixed-failure",3,"Average checkpoint duration",7.56900
+"fixed-failure",3,"Total checkpoint duration",756.86000
+"fixed-failure",3,"Total checkpoint bytes",22248.00000
+"fixed-failure",3,"Total restart duration",1359.03200
+"fixed-failure",3,"Total replay duration",109.32200
+"fixed-failure",3,"Total recovery duration",1487.36600
+"fixed-failure",3,"Total elapsed time",2922.90700
+"fixed-failure",3,"Effective throughput",342.12500
+"adaptive-failure",3,"Total events",1000.00000
+"adaptive-failure",3,"Completed checkpoints",72.00000
+"adaptive-failure",3,"Worker crashes",3.00000
+"adaptive-failure",3,"Events replayed",37.00000
+"adaptive-failure",3,"Final interval",17.00000
+"adaptive-failure",3,"Average checkpoint duration",9.48000
+"adaptive-failure",3,"Total checkpoint duration",682.55100
+"adaptive-failure",3,"Total checkpoint bytes",15987.00000
+"adaptive-failure",3,"Total restart duration",1315.05900
+"adaptive-failure",3,"Total replay duration",116.90500
+"adaptive-failure",3,"Total recovery duration",1451.02000
+"adaptive-failure",3,"Total elapsed time",2793.31000
+"adaptive-failure",3,"Effective throughput",357.99800
+"adaptive-failure",4,"Total events",1000.00000
+"adaptive-failure",4,"Completed checkpoints",72.00000
+"adaptive-failure",4,"Worker crashes",3.00000
+"adaptive-failure",4,"Events replayed",37.00000
+"adaptive-failure",4,"Final interval",17.00000
+"adaptive-failure",4,"Average checkpoint duration",9.38500
+"adaptive-failure",4,"Total checkpoint duration",675.72900
+"adaptive-failure",4,"Total checkpoint bytes",15987.00000
+"adaptive-failure",4,"Total restart duration",1323.47200
+"adaptive-failure",4,"Total replay duration",117.39000
+"adaptive-failure",4,"Total recovery duration",1459.50800
+"adaptive-failure",4,"Total elapsed time",2789.67500
+"adaptive-failure",4,"Effective throughput",358.46500
+"fixed-failure",4,"Total events",1000.00000
+"fixed-failure",4,"Completed checkpoints",100.00000
+"fixed-failure",4,"Worker crashes",3.00000
+"fixed-failure",4,"Events replayed",11.00000
+"fixed-failure",4,"Final interval",10.00000
+"fixed-failure",4,"Average checkpoint duration",7.61100
+"fixed-failure",4,"Total checkpoint duration",761.11600
+"fixed-failure",4,"Total checkpoint bytes",22248.00000
+"fixed-failure",4,"Total restart duration",1379.51600
+"fixed-failure",4,"Total replay duration",112.02700
+"fixed-failure",4,"Total recovery duration",1511.71200
+"fixed-failure",4,"Total elapsed time",2946.76600
+"fixed-failure",4,"Effective throughput",339.35500
+"adaptive-stable",4,"Total events",1000.00000
+"adaptive-stable",4,"Completed checkpoints",55.00000
+"adaptive-stable",4,"Worker crashes",0.00000
+"adaptive-stable",4,"Events replayed",0.00000
+"adaptive-stable",4,"Final interval",20.00000
+"adaptive-stable",4,"Average checkpoint duration",6.72700
+"adaptive-stable",4,"Total checkpoint duration",369.98300
+"adaptive-stable",4,"Total checkpoint bytes",12156.00000
+"adaptive-stable",4,"Total restart duration",0.00000
+"adaptive-stable",4,"Total replay duration",0.00000
+"adaptive-stable",4,"Total recovery duration",0.00000
+"adaptive-stable",4,"Total elapsed time",964.93400
+"adaptive-stable",4,"Effective throughput",1036.34100
+"fixed-stable",4,"Total events",1000.00000
+"fixed-stable",4,"Completed checkpoints",100.00000
+"fixed-stable",4,"Worker crashes",0.00000
+"fixed-stable",4,"Events replayed",0.00000
+"fixed-stable",4,"Final interval",10.00000
+"fixed-stable",4,"Average checkpoint duration",5.30800
+"fixed-stable",4,"Total checkpoint duration",530.78500
+"fixed-stable",4,"Total checkpoint bytes",22248.00000
+"fixed-stable",4,"Total restart duration",0.00000
+"fixed-stable",4,"Total replay duration",0.00000
+"fixed-stable",4,"Total recovery duration",0.00000
+"fixed-stable",4,"Total elapsed time",1150.01100
+"fixed-stable",4,"Effective throughput",869.55700
+"fixed-stable",5,"Total events",1000.00000
+"fixed-stable",5,"Completed checkpoints",100.00000
+"fixed-stable",5,"Worker crashes",0.00000
+"fixed-stable",5,"Events replayed",0.00000
+"fixed-stable",5,"Final interval",10.00000
+"fixed-stable",5,"Average checkpoint duration",5.27100
+"fixed-stable",5,"Total checkpoint duration",527.12300
+"fixed-stable",5,"Total checkpoint bytes",22248.00000
+"fixed-stable",5,"Total restart duration",0.00000
+"fixed-stable",5,"Total replay duration",0.00000
+"fixed-stable",5,"Total recovery duration",0.00000
+"fixed-stable",5,"Total elapsed time",1126.51600
+"fixed-stable",5,"Effective throughput",887.69300
+"adaptive-stable",5,"Total events",1000.00000
+"adaptive-stable",5,"Completed checkpoints",55.00000
+"adaptive-stable",5,"Worker crashes",0.00000
+"adaptive-stable",5,"Events replayed",0.00000
+"adaptive-stable",5,"Final interval",20.00000
+"adaptive-stable",5,"Average checkpoint duration",5.82100
+"adaptive-stable",5,"Total checkpoint duration",320.16700
+"adaptive-stable",5,"Total checkpoint bytes",12156.00000
+"adaptive-stable",5,"Total restart duration",0.00000
+"adaptive-stable",5,"Total replay duration",0.00000
+"adaptive-stable",5,"Total recovery duration",0.00000
+"adaptive-stable",5,"Total elapsed time",865.01600
+"adaptive-stable",5,"Effective throughput",1156.04800
+"fixed-failure",5,"Total events",1000.00000
+"fixed-failure",5,"Completed checkpoints",100.00000
+"fixed-failure",5,"Worker crashes",3.00000
+"fixed-failure",5,"Events replayed",11.00000
+"fixed-failure",5,"Final interval",10.00000
+"fixed-failure",5,"Average checkpoint duration",7.52100
+"fixed-failure",5,"Total checkpoint duration",752.05400
+"fixed-failure",5,"Total checkpoint bytes",22248.00000
+"fixed-failure",5,"Total restart duration",1367.70500
+"fixed-failure",5,"Total replay duration",109.13600
+"fixed-failure",5,"Total recovery duration",1496.24300
+"fixed-failure",5,"Total elapsed time",2930.19800
+"fixed-failure",5,"Effective throughput",341.27400
+"adaptive-failure",5,"Total events",1000.00000
+"adaptive-failure",5,"Completed checkpoints",72.00000
+"adaptive-failure",5,"Worker crashes",3.00000
+"adaptive-failure",5,"Events replayed",37.00000
+"adaptive-failure",5,"Final interval",17.00000
+"adaptive-failure",5,"Average checkpoint duration",10.18800
+"adaptive-failure",5,"Total checkpoint duration",733.56600
+"adaptive-failure",5,"Total checkpoint bytes",15987.00000
+"adaptive-failure",5,"Total restart duration",1287.43700
+"adaptive-failure",5,"Total replay duration",117.22700
+"adaptive-failure",5,"Total recovery duration",1425.86400
+"adaptive-failure",5,"Total elapsed time",2832.66400
+"adaptive-failure",5,"Effective throughput",353.02500

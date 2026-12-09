@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="900" height="550"
+     viewBox="0 0 900 550">
+<rect width="900" height="550" fill="white"/>
+<g font-family="Arial, sans-serif">
+<text x='450' y='35' text-anchor='middle' font-size='23' font-weight='bold'>Total Event Replay Duration</text>
+<text x='450' y='60' text-anchor='middle' font-size='13' fill='#555'>Mean +/- sample standard deviation</text>
+<line x1='90' y1='420.00' x2='860' y2='420.00' stroke='#dddddd'/>
+<text x='80' y='424.00' text-anchor='end' font-size='12'>0.0</text>
+<line x1='90' y1='353.00' x2='860' y2='353.00' stroke='#dddddd'/>
+<text x='80' y='357.00' text-anchor='end' font-size='12'>29.4</text>
+<line x1='90' y1='286.00' x2='860' y2='286.00' stroke='#dddddd'/>
+<text x='80' y='290.00' text-anchor='end' font-size='12'>58.7</text>
+<line x1='90' y1='219.00' x2='860' y2='219.00' stroke='#dddddd'/>
+<text x='80' y='223.00' text-anchor='end' font-size='12'>88.1</text>
+<line x1='90' y1='152.00' x2='860' y2='152.00' stroke='#dddddd'/>
+<text x='80' y='156.00' text-anchor='end' font-size='12'>117.4</text>
+<line x1='90' y1='85.00' x2='860' y2='85.00' stroke='#dddddd'/>
+<text x='80' y='89.00' text-anchor='end' font-size='12'>146.8</text>
+<text transform='translate(22,250) rotate(-90)' text-anchor='middle' font-size='14'>Milliseconds</text>
+<rect x='137.50' y='420.00' width='95' height='0.00' fill='#4C78A8'/>
+<line x1='185.00' y1='420.00' x2='185.00' y2='420.00' stroke='#222' stroke-width='2'/>
+<line x1='176.00' y1='420.00' x2='194.00' y2='420.00' stroke='#222' stroke-width='2'/>
+<line x1='176.00' y1='420.00' x2='194.00' y2='420.00' stroke='#222' stroke-width='2'/>
+<text x='185.00' y='411.00' text-anchor='middle' font-size='13' font-weight='bold'>0.00</text>
+<text x='185.00' y='445' text-anchor='middle' font-size='14'>fixed</text>
+<text x='185.00' y='464' text-anchor='middle' font-size='13'>stable</text>
+<text x='185.00' y='485' text-anchor='middle' font-size='11' fill='#666'>n=5</text>
+<rect x='327.50' y='420.00' width='95' height='0.00' fill='#2A9D8F'/>
+<line x1='375.00' y1='420.00' x2='375.00' y2='420.00' stroke='#222' stroke-width='2'/>
+<line x1='366.00' y1='420.00' x2='384.00' y2='420.00' stroke='#222' stroke-width='2'/>
+<line x1='366.00' y1='420.00' x2='384.00' y2='420.00' stroke='#222' stroke-width='2'/>
+<text x='375.00' y='411.00' text-anchor='middle' font-size='13' font-weight='bold'>0.00</text>
+<text x='375.00' y='445' text-anchor='middle' font-size='14'>adaptive</text>
+<text x='375.00' y='464' text-anchor='middle' font-size='13'>stable</text>
+<text x='375.00' y='485' text-anchor='middle' font-size='11' fill='#666'>n=5</text>
+<rect x='517.50' y='166.90' width='95' height='253.10' fill='#4C78A8'/>
+<line x1='565.00' y1='163.10' x2='565.00' y2='170.69' stroke='#222' stroke-width='2'/>
+<line x1='556.00' y1='163.10' x2='574.00' y2='163.10' stroke='#222' stroke-width='2'/>
+<line x1='556.00' y1='170.69' x2='574.00' y2='170.69' stroke='#222' stroke-width='2'/>
+<text x='565.00' y='154.10' text-anchor='middle' font-size='13' font-weight='bold'>110.91</text>
+<text x='565.00' y='445' text-anchor='middle' font-size='14'>fixed</text>
+<text x='565.00' y='464' text-anchor='middle' font-size='13'>failure</text>
+<text x='565.00' y='485' text-anchor='middle' font-size='11' fill='#666'>n=5</text>
+<rect x='707.50' y='152.45' width='95' height='267.55' fill='#2A9D8F'/>
+<line x1='755.00' y1='152.00' x2='755.00' y2='152.90' stroke='#222' stroke-width='2'/>
+<line x1='746.00' y1='152.00' x2='764.00' y2='152.00' stroke='#222' stroke-width='2'/>
+<line x1='746.00' y1='152.90' x2='764.00' y2='152.90' stroke='#222' stroke-width='2'/>
+<text x='755.00' y='143.00' text-anchor='middle' font-size='13' font-weight='bold'>117.24</text>
+<text x='755.00' y='445' text-anchor='middle' font-size='14'>adaptive</text>
+<text x='755.00' y='464' text-anchor='middle' font-size='13'>failure</text>
+<text x='755.00' y='485' text-anchor='middle' font-size='11' fill='#666'>n=5</text>
+<line x1="90" y1="420" x2="860" y2="420"
+      stroke="#333"/>
+<line x1="90" y1="85" x2="90" y2="420"
+      stroke="#333"/>
+<text x="450" y="525" text-anchor="middle"
+      font-size="12" fill="#555">
+    Fixed vs. Adaptive | 1,000 sensor readings per run
+</text>
+</g>
+</svg>

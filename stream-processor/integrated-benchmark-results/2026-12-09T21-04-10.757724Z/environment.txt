@@ -1,0 +1,8 @@
+Java version: 21.0.9
+Java vendor: Oracle Corporation
+JVM: Java HotSpot(TM) 64-Bit Server VM
+Operating system: Mac OS X
+OS version: 27.2.1
+Architecture: aarch64
+Available processors: 10
+Benchmark timestamp: 2026-12-09T21:04:10.770316Z
