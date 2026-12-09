@@ -3,201 +3,1116 @@ package edu.project.stream;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32;
 
-/** Stage 12: controlled real JVM crash while writing a checkpoint. */
+/**
+ * Stage 12: Atomic temperature sensor checkpointing
+ * with actual JVM failure during checkpoint creation.
+ */
 public final class CheckpointFailureExperiment {
+
     private static final int TOTAL = 30;
-    private static final int MAGIC = 0x43503132;
+    private static final int MAGIC = 0x43503133;
+    private static final int PARTIAL_BYTES = 9;
+
     private static final String COMMITTED = "committed.chk";
     private static final String TEMP = "pending.chk.tmp";
 
-    private record State(int lastId, int count, long digest) {
-        State next(int id) {
-            if (id != lastId + 1) throw new IllegalStateException("Expected event " + (lastId + 1) + " got " + id);
-            return new State(id, count + 1, digest * 31 + id);
+    private static final Path ROOT =
+            Path.of("sensor-stage12-checkpoints");
+
+    // ==========================================
+    // SENSOR STATE
+    // ==========================================
+
+    private record State(
+            int lastId,
+            String aggregate,
+            long digest) {
+
+        State next(SensorReading reading) {
+
+            int id = reading.eventId();
+
+            require(id == lastId + 1,
+                    "Unexpected event " + id);
+
+            require(reading.equals(
+                    SensorDataGenerator.generate(id)),
+                    "Incorrect sensor payload");
+
+            TemperatureState temperature =
+                    TemperatureState.deserialize(aggregate);
+
+            temperature.process(reading);
+
+            long nextDigest = digest;
+
+            for (byte value : reading.serialize()
+                    .getBytes(StandardCharsets.UTF_8)) {
+
+                nextDigest = nextDigest * 31
+                        + Byte.toUnsignedInt(value);
+            }
+
+            return new State(
+                    id,
+                    temperature.serialize(),
+                    nextDigest);
+        }
+
+        TemperatureState temperature() {
+            return TemperatureState.deserialize(aggregate);
         }
     }
-    private static State initial() { return new State(0, 0, 7L); }
-    private static byte[] encode(State s) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        DataOutputStream d = new DataOutputStream(out);
-        d.writeInt(MAGIC); d.writeInt(s.lastId); d.writeInt(s.count); d.writeLong(s.digest); d.flush();
-        byte[] data = out.toByteArray();
-        CRC32 crc = new CRC32(); crc.update(data);
-        ByteBuffer result = ByteBuffer.allocate(data.length + 8);
-        result.put(data).putLong(crc.getValue());
-        return result.array();
+
+    private static State initial() {
+
+        return new State(
+                0,
+                new TemperatureState().serialize(),
+                7L);
     }
-    private static State decode(byte[] bytes) throws IOException {
-        if (bytes.length != 28) throw new IOException("Invalid checkpoint length " + bytes.length);
-        CRC32 crc = new CRC32(); crc.update(bytes, 0, 20);
-        ByteBuffer b = ByteBuffer.wrap(bytes);
-        if (b.getInt() != MAGIC) throw new IOException("Bad checkpoint magic");
-        State s = new State(b.getInt(), b.getInt(), b.getLong());
-        if (b.getLong() != crc.getValue() || s.lastId != s.count) throw new IOException("Checkpoint integrity failure");
-        return s;
+
+    private static State expectedState(int count) {
+
+        State state = initial();
+
+        for (int id = 1; id <= count; id++) {
+
+            state = state.next(
+                    SensorDataGenerator.generate(id));
+        }
+
+        return state;
     }
-    private static State restore(Path dir) throws IOException {
-        Path p = dir.resolve(COMMITTED);
-        return Files.exists(p) ? decode(Files.readAllBytes(p)) : initial();
+
+    private static void require(
+            boolean condition, String message) {
+
+        if (!condition) {
+            throw new IllegalStateException(message);
+        }
     }
-    private static void durableCheckpoint(Path dir, State s, boolean crash) throws IOException {
-        byte[] bytes = encode(s);
-        Path tmp = dir.resolve(TEMP);
-        try (FileChannel channel = FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            if (crash) {
-                channel.write(ByteBuffer.wrap(bytes, 0, 9));
-                channel.force(true);
-                System.out.println("PARTIAL_WRITE checkpoint=" + s.lastId + " bytes=9");
-                System.out.flush();
-                Runtime.getRuntime().halt(77); // real abrupt worker process exit, no cleanup
+
+    private static double ms(long nanos) {
+        return nanos / 1_000_000.0;
+    }
+
+    // ==========================================
+    // CHECKPOINT ENCODING AND CRC32
+    // ==========================================
+
+    private static byte[] encode(State state)
+            throws IOException {
+
+        ByteArrayOutputStream buffer =
+                new ByteArrayOutputStream();
+
+        try (DataOutputStream out =
+                     new DataOutputStream(buffer)) {
+
+            out.writeInt(MAGIC);
+            out.writeInt(state.lastId());
+            out.writeUTF(state.aggregate());
+            out.writeLong(state.digest());
+            out.flush();
+        }
+
+        byte[] payload = buffer.toByteArray();
+
+        CRC32 crc = new CRC32();
+        crc.update(payload);
+
+        return ByteBuffer
+                .allocate(payload.length + Long.BYTES)
+                .put(payload)
+                .putLong(crc.getValue())
+                .array();
+    }
+
+    private static State decode(byte[] bytes)
+            throws IOException {
+
+        if (bytes.length < 26) {
+
+            throw new IOException(
+                    "Incomplete checkpoint: "
+                            + bytes.length + " bytes");
+        }
+
+        int payloadLength =
+                bytes.length - Long.BYTES;
+
+        CRC32 crc = new CRC32();
+
+        crc.update(bytes, 0, payloadLength);
+
+        long storedCrc = ByteBuffer.wrap(
+                bytes,
+                payloadLength,
+                Long.BYTES).getLong();
+
+        if (storedCrc != crc.getValue()) {
+
+            throw new IOException(
+                    "Checkpoint CRC32 mismatch");
+        }
+
+        try (DataInputStream in =
+                     new DataInputStream(
+                             new ByteArrayInputStream(
+                                     bytes, 0, payloadLength))) {
+
+            if (in.readInt() != MAGIC) {
+
+                throw new IOException(
+                        "Invalid checkpoint format");
             }
+
+            State state = new State(
+                    in.readInt(),
+                    in.readUTF(),
+                    in.readLong());
+
+            if (in.read() != -1) {
+
+                throw new IOException(
+                        "Unexpected checkpoint bytes");
+            }
+
+            if (state.lastId() < 0
+                    || state.lastId() > TOTAL
+                    || state.temperature().getCount()
+                    != state.lastId()) {
+
+                throw new IOException(
+                        "Checkpoint state mismatch");
+            }
+
+            return state;
+        }
+    }
+
+    // ==========================================
+    // RESTORE LAST COMMITTED CHECKPOINT
+    // ==========================================
+
+    private static State restore(Path dir)
+            throws IOException {
+
+        Path committed = dir.resolve(COMMITTED);
+
+        // Temporary files are never used for recovery.
+
+        return Files.exists(committed)
+                ? decode(Files.readAllBytes(committed))
+                : initial();
+    }
+
+    // ==========================================
+    // ATOMIC CHECKPOINT CREATION
+    // ==========================================
+
+    private static void durableCheckpoint(
+            Path dir,
+            State state,
+            boolean crash) throws IOException {
+
+        byte[] bytes = encode(state);
+
+        Path tmp = dir.resolve(TEMP);
+
+        try (FileChannel channel = FileChannel.open(
+                tmp,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING,
+                StandardOpenOption.WRITE)) {
+
+            if (crash) {
+
+                ByteBuffer partial = ByteBuffer.wrap(
+                        bytes, 0, PARTIAL_BYTES);
+
+                while (partial.hasRemaining()) {
+                    channel.write(partial);
+                }
+
+                channel.force(true);
+
+                System.out.printf(
+                        "PARTIAL_WRITE checkpoint=%d bytes=%d%n",
+                        state.lastId(),
+                        PARTIAL_BYTES);
+
+                System.out.flush();
+
+                // Abrupt JVM termination without cleanup.
+
+                Runtime.getRuntime().halt(77);
+            }
+
             ByteBuffer buffer = ByteBuffer.wrap(bytes);
-            while (buffer.hasRemaining()) channel.write(buffer);
+
+            while (buffer.hasRemaining()) {
+                channel.write(buffer);
+            }
+
             channel.force(true);
         }
-        // The committed file is replaced only after the full temporary file is durable.
-        Files.move(tmp, dir.resolve(COMMITTED), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+
+        // Publish only a fully written checkpoint.
+
+        Files.move(
+                tmp,
+                dir.resolve(COMMITTED),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING);
     }
-    private static void worker(Path dir) throws Exception {
+
+    // ==========================================
+    // WORKER PROCESS
+    // ==========================================
+
+    private static void worker(Path dir)
+            throws Exception {
+
         Files.createDirectories(dir);
+
+        long restoreStarted = System.nanoTime();
+
         State state = restore(dir);
-        System.out.println("READY restored=" + state.lastId);
-        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+
+        double restoreMs =
+                ms(System.nanoTime() - restoreStarted);
+
+        System.out.printf(
+                Locale.US,
+                "READY restored=%d restore_ms=%.3f%n",
+                state.lastId(),
+                restoreMs);
+
+        System.out.flush();
+
+        BufferedReader in = new BufferedReader(
+                new InputStreamReader(System.in));
+
         String line;
+
         while ((line = in.readLine()) != null) {
-            String[] fields = line.split(" ");
+
+            String[] fields = line.split(" ", 3);
+
             switch (fields[0]) {
-                case "EVENT" -> { state = state.next(Integer.parseInt(fields[1])); System.out.println("ACK " + state.lastId); }
-                case "CHECKPOINT" -> {
-                    int expected = Integer.parseInt(fields[1]);
-                    if (expected != state.lastId) throw new IllegalStateException("Checkpoint boundary mismatch");
-                    durableCheckpoint(dir, state, fields.length > 2 && fields[2].equals("CRASH"));
-                    System.out.println("COMMITTED " + state.lastId);
+
+                case "EVENT" -> {
+
+                    SensorReading reading =
+                            SensorReading.deserialize(fields[1]);
+
+                    state = state.next(reading);
+
+                    System.out.println(
+                            "ACK " + state.lastId());
                 }
-                case "STATE" -> System.out.println("STATE " + state.lastId + " " + state.count + " " + state.digest);
-                case "EXIT" -> { System.out.println("BYE"); return; }
+
+                case "CHECKPOINT" -> {
+
+                    int expected =
+                            Integer.parseInt(fields[1]);
+
+                    require(expected == state.lastId(),
+                            "Checkpoint boundary mismatch");
+
+                    boolean crash =
+                            fields.length > 2
+                                    && fields[2].equals("CRASH");
+
+                    long started = System.nanoTime();
+
+                    durableCheckpoint(dir, state, crash);
+
+                    double writeMs =
+                            ms(System.nanoTime() - started);
+
+                    System.out.printf(
+                            Locale.US,
+                            "COMMITTED %d bytes=%d write_ms=%.3f%n",
+                            state.lastId(),
+                            Files.size(dir.resolve(COMMITTED)),
+                            writeMs);
+                }
+
+                case "STATE" -> {
+
+                    System.out.printf(
+                            "STATE %d %d %s%n",
+                            state.lastId(),
+                            state.digest(),
+                            state.aggregate());
+                }
+
+                case "EXIT" -> {
+
+                    System.out.println("BYE");
+                    System.out.flush();
+                    return;
+                }
+
                 default -> throw new IllegalArgumentException(line);
             }
+
+            System.out.flush();
         }
     }
-    private static final class Worker implements AutoCloseable {
+
+    // ==========================================
+    // CHILD JVM MANAGEMENT
+    // ==========================================
+
+    private static final class Worker
+            implements AutoCloseable {
+
         final Process process;
         final BufferedReader reader;
         final BufferedWriter writer;
+
+        final double restartMs;
+        final double restoreMs;
+        final int restoredId;
+
         Worker(Path dir) throws Exception {
-            String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-            String cp = System.getProperty("java.class.path");
-            process = new ProcessBuilder(java, "-cp", cp, CheckpointFailureExperiment.class.getName(), "--worker", dir.toString())
-                .redirectErrorStream(true).start();
-            reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            writer = new BufferedWriter(new OutputStreamWriter(process.getOutputStream()));
+
+            long started = System.nanoTime();
+
+            String java = Path.of(
+                    System.getProperty("java.home"),
+                    "bin", "java").toString();
+
+            process = new ProcessBuilder(
+                    java,
+                    "-cp",
+                    System.getProperty("java.class.path"),
+                    CheckpointFailureExperiment.class.getName(),
+                    "--worker",
+                    dir.toString())
+                    .redirectErrorStream(true)
+                    .start();
+
+            reader = new BufferedReader(
+                    new InputStreamReader(
+                            process.getInputStream()));
+
+            writer = new BufferedWriter(
+                    new OutputStreamWriter(
+                            process.getOutputStream()));
+
             String ready = reader.readLine();
-            if (ready == null || !ready.startsWith("READY ")) throw new IOException("Worker failed to start: " + ready);
+
+            if (ready == null
+                    || !ready.startsWith("READY ")) {
+
+                process.destroyForcibly();
+
+                throw new IOException(
+                        "Worker failed to start: " + ready);
+            }
+
+            restartMs = ms(System.nanoTime() - started);
+
+            restoredId = (int) metric(ready, "restored");
+
+            restoreMs = metric(ready, "restore_ms");
+
             System.out.println("  " + ready);
         }
+
+        void send(String command) throws IOException {
+
+            writer.write(command);
+            writer.newLine();
+            writer.flush();
+        }
+
         String command(String command) throws Exception {
-            writer.write(command); writer.newLine(); writer.flush();
+
+            send(command);
+
             String response = reader.readLine();
-            if (response == null) throw new IOException("Worker terminated after " + command);
+
+            if (response == null) {
+
+                throw new IOException(
+                        "Worker terminated after " + command);
+            }
+
             return response;
         }
-        void events(int first, int last) throws Exception {
-            for (int i = first; i <= last; i++) {
-                String ack = command("EVENT " + i);
-                if (!ack.equals("ACK " + i)) throw new AssertionError(ack);
+
+        void events(int first, int last)
+                throws Exception {
+
+            for (int id = first; id <= last; id++) {
+
+                SensorReading reading =
+                        SensorDataGenerator.generate(id);
+
+                String ack = command(
+                        "EVENT " + reading.serialize());
+
+                require(
+                        ack.equals("ACK " + id),
+                        "Invalid acknowledgment: " + ack);
             }
         }
-        void checkpoint(int id) throws Exception {
-            String result = command("CHECKPOINT " + id + " NORMAL");
-            if (!result.equals("COMMITTED " + id)) throw new AssertionError(result);
-            System.out.println("  " + result);
+
+        String checkpoint(int id) throws Exception {
+
+            String response = command(
+                    "CHECKPOINT " + id + " NORMAL");
+
+            require(
+                    response.startsWith(
+                            "COMMITTED " + id + " "),
+                    "Checkpoint failed: " + response);
+
+            System.out.println("  " + response);
+
+            return response;
         }
+
         State state() throws Exception {
-            String[] parts = command("STATE").split(" ");
-            if (parts.length != 4 || !parts[0].equals("STATE")) throw new AssertionError(Arrays.toString(parts));
-            return new State(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Long.parseLong(parts[3]));
+
+            String[] parts =
+                    command("STATE").split(" ", 4);
+
+            require(
+                    parts.length == 4
+                            && parts[0].equals("STATE"),
+                    "Invalid state response");
+
+            return new State(
+                    Integer.parseInt(parts[1]),
+                    parts[3],
+                    Long.parseLong(parts[2]));
         }
-        @Override public void close() {
+
+        @Override
+        public void close() {
+
             if (process.isAlive()) {
-                try { command("EXIT"); } catch (Exception ignored) { }
-                process.destroy();
+
+                try {
+                    send("EXIT");
+                } catch (IOException ignored) {
+                }
             }
-            try { if (!process.waitFor(2, TimeUnit.SECONDS)) process.destroyForcibly(); }
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); process.destroyForcibly(); }
+
+            try {
+
+                if (!process.waitFor(
+                        2, TimeUnit.SECONDS)) {
+
+                    process.destroyForcibly();
+
+                    process.waitFor(
+                            2, TimeUnit.SECONDS);
+                }
+
+            } catch (InterruptedException e) {
+
+                Thread.currentThread().interrupt();
+
+                process.destroyForcibly();
+
+            } finally {
+
+                try {
+                    reader.close();
+                } catch (IOException ignored) {
+                }
+
+                try {
+                    writer.close();
+                } catch (IOException ignored) {
+                }
+            }
         }
     }
-    private static void reset(Path dir) throws IOException {
+
+    // ==========================================
+    // EXPERIMENT METRICS
+    // ==========================================
+
+    private static final class Result {
+
+        State finalState;
+
+        int completedCheckpoints;
+        int failedCheckpoints;
+        int crashes;
+        int replayed;
+        int newReadings;
+        int restoredId;
+
+        long checkpointBytes;
+        long partialBytes;
+
+        double totalCheckpointMs;
+        double restoreMs;
+        double restartMs;
+        double replayMs;
+        double recoveryMs;
+        double elapsedMs;
+
+        boolean pass;
+
+        void recordCheckpoint(String response) {
+
+            completedCheckpoints++;
+
+            checkpointBytes =
+                    (long) metric(response, "bytes");
+
+            totalCheckpointMs +=
+                    metric(response, "write_ms");
+        }
+
+        double averageCheckpointMs() {
+
+            return completedCheckpoints == 0
+                    ? 0
+                    : totalCheckpointMs
+                    / completedCheckpoints;
+        }
+
+        double throughput() {
+
+            return TOTAL / (elapsedMs / 1000.0);
+        }
+    }
+
+    private static double metric(
+            String line, String name) {
+
+        for (String token : line.split(" ")) {
+
+            if (token.startsWith(name + "=")) {
+
+                return Double.parseDouble(
+                        token.substring(name.length() + 1));
+            }
+        }
+
+        throw new IllegalArgumentException(
+                "Missing metric " + name);
+    }
+
+    private static void reset(Path dir)
+            throws IOException {
+
         Files.createDirectories(dir);
-        try (var paths = Files.list(dir)) {
-            for (Path p : paths.toList()) Files.delete(p);
-        }
+
+        // Remove only files belonging to this experiment.
+
+        Files.deleteIfExists(dir.resolve(COMMITTED));
+        Files.deleteIfExists(dir.resolve(TEMP));
     }
-    private static State baseline(Path dir) throws Exception {
-        System.out.println("\n===== BASELINE: THREE SUCCESSFUL CHECKPOINTS =====");
+
+    // ==========================================
+    // BASELINE: NO FAILURE
+    // ==========================================
+
+    private static Result baseline(Path dir)
+            throws Exception {
+
+        System.out.println(
+                "\n========== BASELINE ==========");
+
         reset(dir);
-        try (Worker w = new Worker(dir)) {
+
+        Result result = new Result();
+
+        long started = System.nanoTime();
+
+        try (Worker worker = new Worker(dir)) {
+
+            require(worker.restoredId == 0,
+                    "Baseline must start empty");
+
             for (int checkpoint : new int[]{10, 20, 30}) {
-                w.events(checkpoint - 9, checkpoint);
-                w.checkpoint(checkpoint);
+
+                worker.events(
+                        checkpoint - 9,
+                        checkpoint);
+
+                result.recordCheckpoint(
+                        worker.checkpoint(checkpoint));
             }
-            State s = w.state();
-            if (!s.equals(restore(dir))) throw new AssertionError("Baseline committed state mismatch");
-            System.out.println("  BASELINE PASS final=" + s.lastId);
-            return s;
+
+            result.finalState = worker.state();
+
+            require(
+                    result.finalState.equals(restore(dir)),
+                    "Baseline committed state mismatch");
+
+            require(
+                    result.finalState.equals(
+                            expectedState(TOTAL)),
+                    "Incorrect baseline sensor state");
         }
+
+        result.elapsedMs =
+                ms(System.nanoTime() - started);
+
+        result.pass = true;
+
+        System.out.println(
+                "Final baseline sensor state:");
+
+        System.out.println(
+                result.finalState.temperature());
+
+        System.out.println("BASELINE: PASS");
+
+        return result;
     }
-    private static State crashDuringCheckpoint(Path dir, State expected) throws Exception {
-        System.out.println("\n===== FAILURE: JVM CRASH DURING CHECKPOINT 20 =====");
+
+    // ==========================================
+    // FAILURE DURING CHECKPOINT 20
+    // ==========================================
+
+    private static Result crashDuringCheckpoint(
+            Path dir,
+            State expected) throws Exception {
+
+        System.out.println(
+                "\n========== MID-WRITE JVM CRASH ==========");
+
         reset(dir);
+
+        Result result = new Result();
+
         byte[] committedBefore;
-        try (Worker w = new Worker(dir)) {
-            w.events(1, 10);
-            w.checkpoint(10);
-            committedBefore = Files.readAllBytes(dir.resolve(COMMITTED));
-            w.events(11, 20);
-            w.writer.write("CHECKPOINT 20 CRASH"); w.writer.newLine(); w.writer.flush();
-            String partial = w.reader.readLine();
-            if (partial == null || !partial.startsWith("PARTIAL_WRITE")) throw new AssertionError("Crash injection did not reach partial write");
+
+        long recoveryStarted;
+
+        long started = System.nanoTime();
+
+        try (Worker worker = new Worker(dir)) {
+
+            worker.events(1, 10);
+
+            result.recordCheckpoint(
+                    worker.checkpoint(10));
+
+            committedBefore =
+                    Files.readAllBytes(
+                            dir.resolve(COMMITTED));
+
+            worker.events(11, 20);
+
+            System.out.println(
+                    "Live state before failed checkpoint:");
+
+            System.out.println(
+                    worker.state().temperature());
+
+            System.out.println(
+                    "Injecting failure during checkpoint 20");
+
+            recoveryStarted = System.nanoTime();
+
+            worker.send("CHECKPOINT 20 CRASH");
+
+            String partial = worker.reader.readLine();
+
+            require(
+                    partial != null
+                            && partial.startsWith("PARTIAL_WRITE"),
+                    "Failure injection did not occur");
+
             System.out.println("  " + partial);
-            if (!w.process.waitFor(5, TimeUnit.SECONDS) || w.process.exitValue() != 77)
-                throw new AssertionError("Worker did not crash with expected exit code 77");
-            System.out.println("  WORKER JVM EXITED code=77");
+
+            require(
+                    worker.process.waitFor(
+                            5, TimeUnit.SECONDS)
+                            && worker.process.exitValue() == 77,
+                    "Unexpected worker termination");
+
+            result.crashes++;
+            result.failedCheckpoints++;
+
+            System.out.println(
+                    "WORKER JVM EXITED code=77");
         }
-        if (!Arrays.equals(committedBefore, Files.readAllBytes(dir.resolve(COMMITTED))))
-            throw new AssertionError("Committed checkpoint overwritten by partial write");
-        if (!Files.exists(dir.resolve(TEMP)) || Files.size(dir.resolve(TEMP)) != 9)
-            throw new AssertionError("Partial temporary checkpoint not found");
-        System.out.println("  COMMITTED_CHECKPOINT_INTACT event=10 | partial temp bytes=9");
+
+        // ======================================
+        // VERIFY CHECKPOINT INTEGRITY
+        // ======================================
+
+        byte[] committedAfter =
+                Files.readAllBytes(
+                        dir.resolve(COMMITTED));
+
+        require(
+                Arrays.equals(
+                        committedBefore,
+                        committedAfter),
+                "Committed checkpoint was overwritten");
+
+        require(
+                Files.exists(dir.resolve(TEMP)),
+                "Missing partial checkpoint");
+
+        result.partialBytes =
+                Files.size(dir.resolve(TEMP));
+
+        require(
+                result.partialBytes == PARTIAL_BYTES,
+                "Incorrect partial checkpoint length");
+
+        require(
+                restore(dir).equals(expectedState(10)),
+                "Last committed checkpoint is invalid");
+
+        System.out.println(
+                "COMMITTED_CHECKPOINT_INTACT event=10");
+
+        System.out.println(
+                "Partial checkpoint bytes: "
+                        + result.partialBytes);
+
+        // Explicitly verify that the partial checkpoint
+        // cannot be decoded as a valid checkpoint.
+
+        boolean rejected = false;
+
+        try {
+
+            decode(Files.readAllBytes(dir.resolve(TEMP)));
+
+        } catch (IOException e) {
+
+            rejected = true;
+
+            System.out.println(
+                    "PARTIAL_CHECKPOINT_REJECTED: "
+                            + e.getMessage());
+        }
+
+        require(rejected,
+                "Incomplete checkpoint was accepted");
+
+        // Verify that CRC32 detects a corrupted full file.
+
+        byte[] corrupted = committedBefore.clone();
+
+        corrupted[8] ^= 1;
+
+        boolean corruptionRejected = false;
+
+        try {
+
+            decode(corrupted);
+
+        } catch (IOException e) {
+
+            corruptionRejected = true;
+
+            System.out.println(
+                    "CORRUPTED_CHECKPOINT_REJECTED: "
+                            + e.getMessage());
+        }
+
+        require(corruptionRejected,
+                "CRC32 failed to detect corruption");
+
+        // ======================================
+        // RESTART AND RECOVER
+        // ======================================
+
         try (Worker restarted = new Worker(dir)) {
+
+            result.restartMs = restarted.restartMs;
+            result.restoreMs = restarted.restoreMs;
+            result.restoredId = restarted.restoredId;
+
             State restored = restarted.state();
-            if (restored.lastId != 10) throw new AssertionError("Restored invalid checkpoint " + restored);
-            restarted.events(11, TOTAL); // replay from last committed boundary
-            restarted.checkpoint(TOTAL);
-            State finalState = restarted.state();
-            if (!finalState.equals(expected) || !finalState.equals(restore(dir)))
-                throw new AssertionError("Recovered final state differs from baseline");
-            System.out.println("  RECOVERY PASS restored=10 replayed=20 final=" + finalState.lastId);
-            return finalState;
+
+            require(
+                    restored.equals(expectedState(10)),
+                    "Incorrect restored sensor state");
+
+            System.out.println(
+                    "Restored sensor state:");
+
+            System.out.println(restored.temperature());
+
+            // Events 11-20 were processed before failure.
+            // Events 21-30 are new readings.
+
+            long replayStarted = System.nanoTime();
+
+            restarted.events(11, 20);
+
+            result.replayMs =
+                    ms(System.nanoTime() - replayStarted);
+
+            result.replayed = 10;
+
+            // Recovery to the pre-crash processing boundary.
+
+            require(
+                    restarted.state().equals(
+                            expectedState(20)),
+                    "Replay produced incorrect state");
+
+            result.recoveryMs =
+                    ms(System.nanoTime() - recoveryStarted);
+
+            System.out.println(
+                    "RECOVERY COMPLETE at event 20");
+
+            restarted.events(21, TOTAL);
+
+            result.newReadings = 10;
+
+            result.recordCheckpoint(
+                    restarted.checkpoint(TOTAL));
+
+            result.finalState = restarted.state();
+
+            require(
+                    result.finalState.equals(expected),
+                    "Recovered state differs from baseline");
+
+            require(
+                    result.finalState.equals(restore(dir)),
+                    "Final committed state mismatch");
         }
+
+        require(
+                !Files.exists(dir.resolve(TEMP)),
+                "Temporary file remains after commit");
+
+        result.elapsedMs =
+                ms(System.nanoTime() - started);
+
+        result.pass = true;
+
+        System.out.println(
+                "Final recovered sensor state:");
+
+        System.out.println(
+                result.finalState.temperature());
+
+        System.out.println("CRASH RECOVERY: PASS");
+
+        return result;
     }
-    public static void main(String[] args) throws Exception {
-        if (args.length > 0 && args[0].equals("--worker")) { worker(Path.of(args[1])); return; }
-        System.out.println("STAGE 12: ATOMIC DURABLE CHECKPOINT + MID-WRITE JVM CRASH");
-        System.out.println("Separate Java worker processes; local disk; source replay is deterministic.");
-        Path root = Path.of("stage12-checkpoints");
-        State expected = baseline(root.resolve("baseline"));
-        State recovered = crashDuringCheckpoint(root.resolve("crash"), expected);
-        System.out.println("\n=============== COMPARISON ===============");
-        System.out.printf("%-26s %-12s %-12s%n", "Metric", "Baseline", "Crash+Recovery");
-        System.out.printf("%-26s %-12d %-12d%n", "Final events", expected.count, recovered.count);
-        System.out.printf("%-26s %-12s %-12s%n", "Checkpoint 20", "COMMITTED", "REJECTED");
-        System.out.printf("%-26s %-12d %-12d%n", "Replayed after restart", 0, 20);
-        System.out.printf("%-26s %-12s %-12s%n", "Final digest", "MATCH", "MATCH");
-        System.out.println("STAGE 12 COMPLETE: BASELINE PASS | MID-WRITE CRASH RECOVERY PASS");
+
+    // ==========================================
+    // RESULTS
+    // ==========================================
+
+    private static void printInt(
+            String label, long a, long b) {
+
+        System.out.printf(
+                "%-40s %14d %14d%n",
+                label, a, b);
+    }
+
+    private static void printDouble(
+            String label, double a, double b) {
+
+        System.out.printf(
+                Locale.US,
+                "%-40s %14.3f %14.3f%n",
+                label, a, b);
+    }
+
+    private static void compare(Result a, Result b) {
+
+        System.out.println(
+                "\n================ CHECKPOINT FAILURE COMPARISON ================");
+
+        System.out.printf(
+                "%-40s %14s %14s%n",
+                "Metric", "BASELINE", "CRASH+RECOVERY");
+
+        printInt(
+                "Final readings",
+                a.finalState.lastId(),
+                b.finalState.lastId());
+
+        printInt(
+                "Completed checkpoints",
+                a.completedCheckpoints,
+                b.completedCheckpoints);
+
+        printInt(
+                "Failed checkpoints",
+                a.failedCheckpoints,
+                b.failedCheckpoints);
+
+        printInt(
+                "Worker crashes",
+                a.crashes,
+                b.crashes);
+
+        printInt(
+                "Final checkpoint file bytes",
+                a.checkpointBytes,
+                b.checkpointBytes);
+
+        printInt(
+                "Partial checkpoint bytes",
+                a.partialBytes,
+                b.partialBytes);
+
+        printInt(
+                "Restored checkpoint event",
+                a.restoredId,
+                b.restoredId);
+
+        printInt(
+                "Previously processed readings replayed",
+                a.replayed,
+                b.replayed);
+
+        printInt(
+                "New readings after recovery",
+                a.newReadings,
+                b.newReadings);
+
+        printDouble(
+                "Average successful checkpoint (ms)",
+                a.averageCheckpointMs(),
+                b.averageCheckpointMs());
+
+        printDouble(
+                "Total successful checkpoint time (ms)",
+                a.totalCheckpointMs,
+                b.totalCheckpointMs);
+
+        printDouble(
+                "Total elapsed time (ms)",
+                a.elapsedMs,
+                b.elapsedMs);
+
+        printDouble(
+                "Effective throughput (events/sec)",
+                a.throughput(),
+                b.throughput());
+
+        System.out.printf(
+                "%-40s %14s %14s%n",
+                "Final digest",
+                "MATCH",
+                a.finalState.digest() == b.finalState.digest()
+                        ? "MATCH" : "MISMATCH");
+
+        System.out.printf(
+                "%-40s %14s %14s%n",
+                "Correctness",
+                a.pass ? "PASS" : "FAIL",
+                b.pass ? "PASS" : "FAIL");
+
+        System.out.println(
+                "\n========== RECOVERY TIMING BREAKDOWN ==========");
+
+        System.out.printf(
+                Locale.US,
+                "State restoration: %.3f ms%n",
+                b.restoreMs);
+
+        System.out.printf(
+                Locale.US,
+                "Restart to READY: %.3f ms%n",
+                b.restartMs);
+
+        System.out.printf(
+                Locale.US,
+                "Replay duration: %.3f ms%n",
+                b.replayMs);
+
+        System.out.printf(
+                Locale.US,
+                "Total recovery duration: %.3f ms%n",
+                b.recoveryMs);
+    }
+
+    // ==========================================
+    // MAIN
+    // ==========================================
+
+    public static void main(String[] args)
+            throws Exception {
+
+        if (args.length == 2
+                && args[0].equals("--worker")) {
+
+            worker(Path.of(args[1]));
+
+            return;
+        }
+
+        System.out.println(
+                "STAGE 12: ATOMIC SENSOR CHECKPOINT"
+                        + " AND MID-WRITE JVM CRASH");
+
+        System.out.println("Total readings: 30");
+        System.out.println("Sensors: 3");
+        System.out.println("Checkpoint interval: 10");
+        System.out.println("Failure during checkpoint 20");
+        System.out.println("Integrity verification: CRC32");
+
+        Result baseline =
+                baseline(ROOT.resolve("baseline"));
+
+        Result recovered =
+                crashDuringCheckpoint(
+                        ROOT.resolve("crash"),
+                        baseline.finalState);
+
+        compare(baseline, recovered);
+
+        System.out.println(
+                "\nSTAGE 12 COMPLETE:"
+                        + " BASELINE PASS"
+                        + " | MID-WRITE CRASH RECOVERY PASS");
+
+        System.out.println(
+                "Checkpoint files: " + ROOT.toAbsolutePath());
+
+        System.out.println(
+                "Recovery duration begins at failure injection"
+                        + " and ends after verified replay to event 20.");
+
+        System.out.println(
+                "Recovery includes checkpoint integrity checks.");
+
+        System.out.println(
+                "Restart duration includes state restoration.");
+
+        System.out.println(
+                "Effective throughput includes startup,"
+                        + " checkpointing, recovery and shutdown.");
+
+        System.out.println(
+                "Worker communication uses process input/output streams.");
+
+        System.out.println(
+                "All timings are actual elapsed measurements.");
+
+        System.out.println(
+                "Process-crash recovery tested;"
+                        + " power-loss durability not established.");
     }
 }

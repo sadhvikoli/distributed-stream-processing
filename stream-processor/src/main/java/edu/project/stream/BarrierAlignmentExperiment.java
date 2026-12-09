@@ -2,243 +2,1053 @@ package edu.project.stream;
 
 import java.io.*;
 import java.net.*;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 
 /**
- * Stage 8: two real TCP input channels into a merge operator.
- * Demonstrates aligned barriers versus unaligned channel-state capture.
- * One checkpoint per run, after 10 records on each channel.
+ * Stage 8: Temperature sensor processing using
+ * aligned and unaligned checkpoint barriers.
  */
 public class BarrierAlignmentExperiment {
-    static final int BEFORE = 10, AFTER = 10;
+
+    static final int BEFORE = 10;
+    static final int AFTER = 10;
     static final int SLOW_BARRIER_MS = 300;
+
     static final String[] CHANNELS = {"A", "B"};
 
-    enum Mode { ALIGNED, UNALIGNED }
+    enum Mode {
+        ALIGNED, UNALIGNED
+    }
+
+    // ==========================================
+    // SENSOR DATA GENERATION
+    // ==========================================
+
+    static SensorReading generateReading(
+            String channel, int id) {
+
+        int globalId = channel.equals("A")
+                ? id
+                : BEFORE + AFTER + id;
+
+        SensorReading original =
+                SensorDataGenerator.generate(globalId);
+
+        return new SensorReading(
+                globalId,
+                "SENSOR-" + channel,
+                original.temperature(),
+                original.timestamp());
+    }
+
+    // ==========================================
+    // MESSAGE
+    // ==========================================
 
     static class Message {
+
         final String channel;
         final String type;
         final int id;
-        Message(String channel, String type, int id) {
-            this.channel = channel; this.type = type; this.id = id;
+        final SensorReading reading;
+
+        Message(String channel, String type,
+                int id, SensorReading reading) {
+
+            this.channel = channel;
+            this.type = type;
+            this.id = id;
+            this.reading = reading;
         }
     }
 
+    // ==========================================
+    // OPERATOR STATE
+    // ==========================================
+
+    static class OperatorState {
+
+        final Map<String, TemperatureState> aggregates =
+                new LinkedHashMap<>();
+
+        final Map<String, Integer> lastEvent =
+                new LinkedHashMap<>();
+
+        OperatorState() {
+
+            for (String channel : CHANNELS) {
+
+                aggregates.put(
+                        channel,
+                        new TemperatureState());
+
+                lastEvent.put(channel, 0);
+            }
+        }
+
+        void process(Message message) {
+
+            String channel = message.channel;
+
+            int expectedId =
+                    lastEvent.get(channel) + 1;
+
+            check(
+                    message.id == expectedId,
+                    "Unexpected event on "
+                            + channel
+                            + ": "
+                            + message.id);
+
+            aggregates.get(channel)
+                    .process(message.reading);
+
+            lastEvent.put(channel, message.id);
+        }
+
+        OperatorState copy() {
+
+            OperatorState result =
+                    new OperatorState();
+
+            for (String channel : CHANNELS) {
+
+                result.aggregates.put(
+                        channel,
+                        TemperatureState.deserialize(
+                                aggregates.get(channel)
+                                        .serialize()));
+
+                result.lastEvent.put(
+                        channel,
+                        lastEvent.get(channel));
+            }
+
+            return result;
+        }
+
+        int count() {
+
+            return lastEvent.values()
+                    .stream()
+                    .mapToInt(Integer::intValue)
+                    .sum();
+        }
+
+        String serialize() {
+
+            StringBuilder result =
+                    new StringBuilder();
+
+            for (String channel : CHANNELS) {
+
+                result.append(channel)
+                        .append("|")
+                        .append(lastEvent.get(channel))
+                        .append("|")
+                        .append(
+                                aggregates.get(channel)
+                                        .serialize())
+                        .append("\n");
+            }
+
+            return result.toString();
+        }
+
+        void print(String label) {
+
+            System.out.println(label);
+
+            for (String channel : CHANNELS) {
+
+                System.out.println(
+                        "Sensor " + channel
+                                + " | "
+                                + aggregates.get(channel));
+            }
+        }
+    }
+
+    // ==========================================
+    // EXPECTED STATE
+    // ==========================================
+
+    static OperatorState expectedState(int records) {
+
+        OperatorState expected =
+                new OperatorState();
+
+        for (String channel : CHANNELS) {
+
+            for (int id = 1; id <= records; id++) {
+
+                expected.process(
+                        new Message(
+                                channel,
+                                "EVENT",
+                                id,
+                                generateReading(channel, id)));
+            }
+        }
+
+        return expected;
+    }
+
+    // ==========================================
+    // EXPERIMENT OUTCOME
+    // ==========================================
+
     static class Outcome {
+
         Mode mode;
-        double checkpointMs, elapsedMs;
-        int buffered, channelRecords, processed;
+
+        double barrierSpanMs;
+        double snapshotStartDelayMs;
+        double snapshotCaptureMs;
+        double elapsedMs;
+        double throughput;
+
+        int buffered;
+        int operatorRecords;
+        int channelRecords;
+        int processed;
+
+        int operatorBytes;
+        int channelBytes;
+
         boolean pass;
     }
 
+    // ==========================================
+    // MERGE OPERATOR
+    // ==========================================
+
     static class Merge {
+
         final Mode mode;
-        final BlockingQueue<Message> incoming = new LinkedBlockingQueue<>();
-        final Set<String> barriers = new HashSet<>();
-        final Map<String, Set<Integer>> state = emptyState();
-        final Map<String, Set<Integer>> channelState = emptyState();
-        final List<Message> buffered = new ArrayList<>();
-        Map<String, Set<Integer>> snapshot;
-        long firstBarrierNs, completedNs;
-        int maxBuffered, done;
+
+        final BlockingQueue<Message> incoming =
+                new LinkedBlockingQueue<>();
+
+        final Set<String> barriers =
+                new HashSet<>();
+
+        final Set<String> endedChannels =
+                new HashSet<>();
+
+        final OperatorState state =
+                new OperatorState();
+
+        final List<Message> channelState =
+                new ArrayList<>();
+
+        final List<Message> buffered =
+                new ArrayList<>();
+
+        OperatorState snapshot;
+
+        long firstBarrierNs;
+        long completedNs;
+
+        long snapshotStartedNs;
+        long snapshotFinishedNs;
+
+        int maxBuffered;
+
         boolean checkpointCompleted;
 
-        Merge(Mode mode) { this.mode = mode; }
+        Merge(Mode mode) {
 
-        void process(Message m) {
-            if (!state.get(m.channel).add(m.id)) {
-                throw new IllegalStateException("Duplicate " + m.channel + m.id);
-            }
+            this.mode = mode;
         }
 
-        void handle(Message m) {
-            if (m.type.equals("END")) { done++; return; }
-            if (m.type.equals("BARRIER")) {
-                if (!barriers.add(m.channel)) {
-                    throw new IllegalStateException("Duplicate barrier: " + m.channel);
-                }
+        void process(Message message) {
+
+            state.process(message);
+        }
+
+        // Capture a separate operator-state snapshot.
+
+        void captureSnapshot() {
+
+            snapshotStartedNs =
+                    System.nanoTime();
+
+            snapshot = state.copy();
+
+            snapshotFinishedNs =
+                    System.nanoTime();
+
+            System.out.println(
+                    "Operator snapshot captured"
+                            + " | Readings: "
+                            + snapshot.count());
+        }
+
+        // ======================================
+        // HANDLE INCOMING MESSAGES
+        // ======================================
+
+        void handle(Message message) {
+
+            check(
+                    !endedChannels.contains(message.channel),
+                    "Message after END");
+
+            if (message.type.equals("END")) {
+
+                check(
+                        endedChannels.add(message.channel),
+                        "Duplicate END");
+
+                return;
+            }
+
+            // ----------------------------------
+            // CHECKPOINT BARRIER
+            // ----------------------------------
+
+            if (message.type.equals("BARRIER")) {
+
+                check(
+                        message.id == 1,
+                        "Unexpected checkpoint ID");
+
+                check(
+                        barriers.add(message.channel),
+                        "Duplicate barrier");
+
+                System.out.println(
+                        "Barrier received from Source "
+                                + message.channel);
+
+                // First barrier.
+
                 if (barriers.size() == 1) {
-                    firstBarrierNs = System.nanoTime();
+
+                    firstBarrierNs =
+                            System.nanoTime();
+
                     if (mode == Mode.UNALIGNED) {
-                        // Capture operator state at first barrier. Events arriving
-                        // from the other channel until its barrier are channel state.
-                        snapshot = copyState(state);
+
+                        captureSnapshot();
                     }
                 }
+
+                // Both barriers have arrived.
+
                 if (barriers.size() == 2) {
+
+                    completedNs =
+                            System.nanoTime();
+
                     if (mode == Mode.ALIGNED) {
-                        snapshot = copyState(state);
+
+                        captureSnapshot();
                     }
-                    completedNs = System.nanoTime();
+
                     checkpointCompleted = true;
-                    // Aligned: release buffered post-barrier records only after snapshot.
+
+                    System.out.println(
+                            "Checkpoint completed"
+                                    + " | Operator records: "
+                                    + snapshot.count()
+                                    + " | Channel records: "
+                                    + channelState.size());
+
+                    // Release buffered post-barrier events.
+
                     if (mode == Mode.ALIGNED) {
-                        for (Message pending : buffered) process(pending);
+
+                        for (Message pending : buffered) {
+
+                            process(pending);
+                        }
+
                         buffered.clear();
                     }
                 }
+
                 return;
             }
-            if (!m.type.equals("EVENT")) throw new IllegalStateException(m.type);
-            if (mode == Mode.ALIGNED && !checkpointCompleted
-                    && barriers.contains(m.channel)) {
-                buffered.add(m);
-                maxBuffered = Math.max(maxBuffered, buffered.size());
+
+            check(
+                    message.type.equals("EVENT"),
+                    "Unexpected message type");
+
+            // ----------------------------------
+            // ALIGNED CHECKPOINTING
+            // ----------------------------------
+
+            if (mode == Mode.ALIGNED
+                    && !checkpointCompleted
+                    && barriers.contains(message.channel)) {
+
+                buffered.add(message);
+
+                maxBuffered = Math.max(
+                        maxBuffered,
+                        buffered.size());
+
                 return;
             }
-            if (mode == Mode.UNALIGNED && !checkpointCompleted
-                    && barriers.size() == 1 && !barriers.contains(m.channel)) {
-                // These events were in flight on the channel that had not yet
-                // delivered its barrier when the operator state was captured.
-                channelState.get(m.channel).add(m.id);
+
+            // ----------------------------------
+            // UNALIGNED CHECKPOINTING
+            // ----------------------------------
+
+            if (mode == Mode.UNALIGNED
+                    && !checkpointCompleted
+                    && barriers.size() == 1
+                    && !barriers.contains(message.channel)) {
+
+                // Preserve complete reading payload,
+                // not just the event ID.
+
+                channelState.add(message);
             }
-            process(m);
+
+            process(message);
         }
     }
 
-    static Map<String, Set<Integer>> emptyState() {
-        Map<String, Set<Integer>> result = new LinkedHashMap<>();
-        for (String channel : CHANNELS) result.put(channel, new HashSet<>());
-        return result;
-    }
+    // ==========================================
+    // SOURCE PROCESSING THREAD
+    // ==========================================
 
-    static Map<String, Set<Integer>> copyState(Map<String, Set<Integer>> source) {
-        Map<String, Set<Integer>> result = emptyState();
-        for (String c : CHANNELS) result.get(c).addAll(source.get(c));
-        return result;
-    }
+    static void sender(
+            int port,
+            String channel,
+            CountDownLatch start,
+            BlockingQueue<Throwable> errors) {
 
-    static void sender(int port, String channel, CountDownLatch start,
-                       BlockingQueue<Throwable> errors) {
-        try (Socket socket = new Socket("127.0.0.1", port);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+        try (
+                Socket socket =
+                        new Socket("127.0.0.1", port);
+
+                PrintWriter out =
+                        new PrintWriter(
+                                socket.getOutputStream(),
+                                true)) {
+
             socket.setTcpNoDelay(true);
+
             out.println("HELLO " + channel);
+
             start.await();
+
+            // Send pre-checkpoint readings.
+
             for (int id = 1; id <= BEFORE; id++) {
-                out.println("EVENT " + id);
+
+                SensorReading reading =
+                        generateReading(channel, id);
+
+                out.println(
+                        "EVENT " + id + " "
+                                + reading.serialize());
+
                 Thread.sleep(3);
-                if (channel.equals("B") && id == 5) Thread.sleep(SLOW_BARRIER_MS);
+
+                if (channel.equals("B") && id == 5) {
+
+                    System.out.println(
+                            "Source B stalled for "
+                                    + SLOW_BARRIER_MS
+                                    + " ms");
+
+                    Thread.sleep(SLOW_BARRIER_MS);
+                }
             }
+
             out.println("BARRIER 1");
-            for (int id = BEFORE + 1; id <= BEFORE + AFTER; id++) {
-                out.println("EVENT " + id);
+
+            // Send post-checkpoint readings.
+
+            for (int id = BEFORE + 1;
+                 id <= BEFORE + AFTER;
+                 id++) {
+
+                SensorReading reading =
+                        generateReading(channel, id);
+
+                out.println(
+                        "EVENT " + id + " "
+                                + reading.serialize());
+
                 Thread.sleep(3);
             }
+
             out.println("END");
-            if (out.checkError()) throw new IOException("Sender disconnected: " + channel);
-        } catch (Throwable e) { errors.add(e); }
+
+            if (out.checkError()) {
+
+                throw new IOException(
+                        "Sender disconnected: "
+                                + channel);
+            }
+
+        } catch (Throwable e) {
+
+            errors.add(e);
+        }
     }
 
-    static void readChannel(Socket socket, Merge merge,
-                            BlockingQueue<Throwable> errors) {
-        try (socket; BufferedReader reader = new BufferedReader(
-                new InputStreamReader(socket.getInputStream()))) {
-            String hello = reader.readLine();
-            if (hello == null || !hello.matches("HELLO [AB]")) {
-                throw new IOException("Invalid handshake: " + hello);
+    // ==========================================
+    // TCP CHANNEL READER
+    // ==========================================
+
+    static void readChannel(
+            Socket socket,
+            Merge merge,
+            BlockingQueue<Throwable> errors) {
+
+        try (
+                socket;
+
+                BufferedReader reader =
+                        new BufferedReader(
+                                new InputStreamReader(
+                                        socket.getInputStream()))) {
+
+            socket.setSoTimeout(10000);
+
+            String hello =
+                    reader.readLine();
+
+            if (hello == null
+                    || !hello.matches("HELLO [AB]")) {
+
+                throw new IOException(
+                        "Invalid handshake: " + hello);
             }
-            String channel = hello.substring(6);
+
+            String channel =
+                    hello.substring(6);
+
             String line;
+
             boolean ended = false;
+
             while ((line = reader.readLine()) != null) {
+
                 if (line.equals("END")) {
-                    merge.incoming.put(new Message(channel, "END", 0));
+
+                    merge.incoming.put(
+                            new Message(
+                                    channel,
+                                    "END",
+                                    0,
+                                    null));
+
                     ended = true;
+
                     break;
                 }
-                String[] parts = line.split(" ");
-                if (parts.length != 2 || !(parts[0].equals("EVENT") || parts[0].equals("BARRIER"))) {
-                    throw new IOException("Bad message: " + line);
+
+                String[] parts =
+                        line.split(" ", 3);
+
+                if (parts[0].equals("EVENT")
+                        && parts.length == 3) {
+
+                    int id =
+                            Integer.parseInt(parts[1]);
+
+                    SensorReading reading =
+                            SensorReading.deserialize(
+                                    parts[2]);
+
+                    SensorReading expected =
+                            generateReading(channel, id);
+
+                    check(
+                            reading.equals(expected),
+                            "Invalid sensor payload");
+
+                    merge.incoming.put(
+                            new Message(
+                                    channel,
+                                    "EVENT",
+                                    id,
+                                    reading));
+
+                } else if (
+                        parts[0].equals("BARRIER")
+                                && parts.length == 2) {
+
+                    merge.incoming.put(
+                            new Message(
+                                    channel,
+                                    "BARRIER",
+                                    Integer.parseInt(parts[1]),
+                                    null));
+
+                } else {
+
+                    throw new IOException(
+                            "Bad message: " + line);
                 }
-                merge.incoming.put(new Message(channel, parts[0], Integer.parseInt(parts[1])));
             }
-            if (!ended) throw new EOFException("Channel " + channel + " ended early");
-        } catch (Throwable e) { errors.add(e); }
-    }
 
-    static void check(boolean ok, String message) {
-        if (!ok) throw new IllegalStateException(message);
-    }
+            if (!ended) {
 
-    static Outcome run(Mode mode) throws Exception {
-        Merge merge = new Merge(mode);
-        BlockingQueue<Throwable> errors = new LinkedBlockingQueue<>();
-        CountDownLatch start = new CountDownLatch(1);
-        ExecutorService pool = Executors.newFixedThreadPool(4);
-        long startNs = System.nanoTime();
-        try (ServerSocket server = new ServerSocket(0, 2, InetAddress.getLoopbackAddress())) {
-            int port = server.getLocalPort();
-            server.setSoTimeout(5000);
-            pool.submit(() -> sender(port, "A", start, errors));
-            pool.submit(() -> sender(port, "B", start, errors));
-            Socket one = server.accept();
-            Socket two = server.accept();
-            pool.submit(() -> readChannel(one, merge, errors));
-            pool.submit(() -> readChannel(two, merge, errors));
-            start.countDown();
-            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
-            while (merge.done < 2 && System.nanoTime() < deadline) {
-                Throwable error = errors.peek();
-                if (error != null) throw new IllegalStateException("TCP thread failed", error);
-                Message m = merge.incoming.poll(100, TimeUnit.MILLISECONDS);
-                if (m != null) merge.handle(m);
+                throw new EOFException(
+                        "Channel " + channel
+                                + " ended early");
             }
-            check(merge.done == 2, "Timed out waiting for both inputs");
-            check(errors.isEmpty(), "TCP thread error: " + errors.peek());
-            check(merge.checkpointCompleted, "Checkpoint did not complete");
-            check(merge.snapshot != null, "Missing snapshot");
 
-            // Verify full stream and checkpoint cut: events 1..10 from each input.
-            for (String channel : CHANNELS) {
-                Set<Integer> expectedAll = new HashSet<>();
-                Set<Integer> expectedCheckpoint = new HashSet<>();
-                for (int id = 1; id <= BEFORE + AFTER; id++) expectedAll.add(id);
-                for (int id = 1; id <= BEFORE; id++) expectedCheckpoint.add(id);
-                check(merge.state.get(channel).equals(expectedAll),
-                      "Final state incorrect on " + channel);
-                Set<Integer> restored = new HashSet<>(merge.snapshot.get(channel));
-                restored.addAll(merge.channelState.get(channel));
-                check(restored.equals(expectedCheckpoint),
-                      "Checkpoint cut incorrect on " + channel + ": " + restored);
-            }
-            Outcome outcome = new Outcome();
-            outcome.mode = mode;
-            outcome.checkpointMs = (merge.completedNs - merge.firstBarrierNs) / 1_000_000.0;
-            outcome.elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0;
-            outcome.buffered = merge.maxBuffered;
-            outcome.channelRecords = merge.channelState.values().stream().mapToInt(Set::size).sum();
-            outcome.processed = merge.state.values().stream().mapToInt(Set::size).sum();
-            outcome.pass = true;
-            System.out.printf(Locale.US,
-                    "%s: checkpoint barrier span %.2f ms | buffered %d | channel-state records %d | processed %d | PASS%n",
-                    mode, outcome.checkpointMs, outcome.buffered,
-                    outcome.channelRecords, outcome.processed);
-            return outcome;
-        } finally {
-            start.countDown();
-            pool.shutdownNow();
-            pool.awaitTermination(3, TimeUnit.SECONDS);
+        } catch (Throwable e) {
+
+            errors.add(e);
         }
     }
 
-    public static void main(String[] args) throws Exception {
-        System.out.println("STAGE 8: TWO-INPUT TCP BARRIER ALIGNMENT");
-        System.out.println("Two source sockets, 20 events each; Source B stalls after event 5 for "
-                + SLOW_BARRIER_MS + " ms");
-        Outcome aligned = run(Mode.ALIGNED);
-        Outcome unaligned = run(Mode.UNALIGNED);
-        System.out.println("\n============== COMPARISON ==============");
-        System.out.printf("%-27s %12s %12s%n", "Metric", "ALIGNED", "UNALIGNED");
-        System.out.printf(Locale.US, "%-27s %12.2f %12.2f%n", "Barrier span (ms)",
-                aligned.checkpointMs, unaligned.checkpointMs);
-        System.out.printf("%-27s %12d %12d%n", "Max buffered events", aligned.buffered, unaligned.buffered);
-        System.out.printf("%-27s %12d %12d%n", "In-flight records captured", aligned.channelRecords, unaligned.channelRecords);
-        System.out.printf("%-27s %12d %12d%n", "Events processed", aligned.processed, unaligned.processed);
-        System.out.printf("%-27s %12s %12s%n", "Correctness", "PASS", "PASS");
-        System.out.println("Barrier span is first-barrier to both-barriers arrival; it is NOT unaligned snapshot initiation latency.");
-        System.out.println("Snapshots are in memory; this does not benchmark durable storage or crash recovery.");
+    // ==========================================
+    // VALIDATION
+    // ==========================================
+
+    static void check(
+            boolean condition,
+            String message) {
+
+        if (!condition) {
+
+            throw new IllegalStateException(message);
+        }
+    }
+
+    static int payloadBytes(String value) {
+
+        return value.getBytes(
+                StandardCharsets.UTF_8).length;
+    }
+
+    static int channelStateBytes(
+            List<Message> messages) {
+
+        int bytes = 0;
+
+        for (Message message : messages) {
+
+            bytes += payloadBytes(
+                    message.channel + "|"
+                            + message.id + "|"
+                            + message.reading.serialize()
+                            + "\n");
+        }
+
+        return bytes;
+    }
+
+    // ==========================================
+    // RUN EXPERIMENT
+    // ==========================================
+
+    static Outcome run(Mode mode) throws Exception {
+
+        System.out.println(
+                "\n========== " + mode + " ==========");
+
+        Merge merge =
+                new Merge(mode);
+
+        BlockingQueue<Throwable> errors =
+                new LinkedBlockingQueue<>();
+
+        CountDownLatch start =
+                new CountDownLatch(1);
+
+        ExecutorService pool =
+                Executors.newFixedThreadPool(4);
+
+        try (
+                ServerSocket server =
+                        new ServerSocket(
+                                0,
+                                2,
+                                InetAddress.getLoopbackAddress())) {
+
+            int port =
+                    server.getLocalPort();
+
+            server.setSoTimeout(5000);
+
+            pool.submit(
+                    () -> sender(
+                            port, "A", start, errors));
+
+            pool.submit(
+                    () -> sender(
+                            port, "B", start, errors));
+
+            try (
+                    Socket one = server.accept();
+                    Socket two = server.accept()) {
+
+                pool.submit(
+                        () -> readChannel(
+                                one, merge, errors));
+
+                pool.submit(
+                        () -> readChannel(
+                                two, merge, errors));
+
+                long startNs =
+                        System.nanoTime();
+
+                start.countDown();
+
+                long deadline =
+                        System.nanoTime()
+                                + TimeUnit.SECONDS.toNanos(12);
+
+                while (merge.endedChannels.size() < 2
+                        && System.nanoTime() < deadline) {
+
+                    Throwable error =
+                            errors.peek();
+
+                    if (error != null) {
+
+                        throw new IllegalStateException(
+                                "TCP thread failed",
+                                error);
+                    }
+
+                    Message message =
+                            merge.incoming.poll(
+                                    100,
+                                    TimeUnit.MILLISECONDS);
+
+                    if (message != null) {
+
+                        merge.handle(message);
+                    }
+                }
+
+                long finishNs =
+                        System.nanoTime();
+
+                check(
+                        merge.endedChannels.size() == 2,
+                        "Timed out waiting for inputs");
+
+                check(
+                        errors.isEmpty(),
+                        "TCP thread error: "
+                                + errors.peek());
+
+                check(
+                        merge.checkpointCompleted,
+                        "Checkpoint did not complete");
+
+                check(
+                        merge.snapshot != null,
+                        "Missing operator snapshot");
+
+                // ==================================
+                // VERIFY FINAL OPERATOR STATE
+                // ==================================
+
+                OperatorState expectedFinal =
+                        expectedState(BEFORE + AFTER);
+
+                check(
+                        merge.state.serialize()
+                                .equals(
+                                        expectedFinal.serialize()),
+                        "Incorrect final state");
+
+                // ==================================
+                // RECONSTRUCT CHECKPOINT STATE
+                // ==================================
+
+                OperatorState restored =
+                        merge.snapshot.copy();
+
+                for (Message reading : merge.channelState) {
+
+                    restored.process(reading);
+                }
+
+                OperatorState expectedCheckpoint =
+                        expectedState(BEFORE);
+
+                check(
+                        restored.serialize()
+                                .equals(
+                                        expectedCheckpoint.serialize()),
+                        "Inconsistent checkpoint state");
+
+                check(
+                        merge.snapshot.count()
+                                + merge.channelState.size()
+                                == BEFORE * CHANNELS.length,
+                        "Incorrect checkpoint record count");
+
+                // ==================================
+                // PRINT VERIFIED STATES
+                // ==================================
+
+                merge.snapshot.print(
+                        "\nCaptured operator snapshot:");
+
+                restored.print(
+                        "\nReconstructed checkpoint state:");
+
+                merge.state.print(
+                        "\nFinal operator state:");
+
+                // ==================================
+                // PERFORMANCE METRICS
+                // ==================================
+
+                Outcome result =
+                        new Outcome();
+
+                result.mode = mode;
+
+                result.barrierSpanMs =
+                        (merge.completedNs
+                                - merge.firstBarrierNs)
+                                / 1_000_000.0;
+
+                result.snapshotStartDelayMs =
+                        (merge.snapshotStartedNs
+                                - merge.firstBarrierNs)
+                                / 1_000_000.0;
+
+                result.snapshotCaptureMs =
+                        (merge.snapshotFinishedNs
+                                - merge.snapshotStartedNs)
+                                / 1_000_000.0;
+
+                result.elapsedMs =
+                        (finishNs - startNs)
+                                / 1_000_000.0;
+
+                result.processed =
+                        merge.state.count();
+
+                result.throughput =
+                        result.processed * 1000.0
+                                / result.elapsedMs;
+
+                result.buffered =
+                        merge.maxBuffered;
+
+                result.operatorRecords =
+                        merge.snapshot.count();
+
+                result.channelRecords =
+                        merge.channelState.size();
+
+                result.operatorBytes =
+                        payloadBytes(
+                                merge.snapshot.serialize());
+
+                result.channelBytes =
+                        channelStateBytes(
+                                merge.channelState);
+
+                result.pass = true;
+
+                System.out.println(
+                        "\nCorrectness: PASS");
+
+                return result;
+            }
+
+        } finally {
+
+            start.countDown();
+
+            pool.shutdownNow();
+
+            pool.awaitTermination(
+                    3,
+                    TimeUnit.SECONDS);
+        }
+    }
+
+    // ==========================================
+    // TABLE HELPERS
+    // ==========================================
+
+    static void printDouble(
+            String metric,
+            double aligned,
+            double unaligned) {
+
+        System.out.printf(
+                Locale.US,
+                "%-36s %12.3f %12.3f%n",
+                metric,
+                aligned,
+                unaligned);
+    }
+
+    static void printInt(
+            String metric,
+            int aligned,
+            int unaligned) {
+
+        System.out.printf(
+                "%-36s %12d %12d%n",
+                metric,
+                aligned,
+                unaligned);
+    }
+
+    // ==========================================
+    // MAIN
+    // ==========================================
+
+    public static void main(String[] args)
+            throws Exception {
+
+        System.out.println(
+                "STAGE 8: SENSOR BARRIER ALIGNMENT");
+
+        System.out.println(
+                "Two TCP input channels");
+
+        System.out.println(
+                "20 readings per channel");
+
+        System.out.println(
+                "Checkpoint after 10 readings per channel");
+
+        System.out.println(
+                "Source B stalls after event 5 for "
+                        + SLOW_BARRIER_MS + " ms");
+
+        Outcome aligned =
+                run(Mode.ALIGNED);
+
+        Outcome unaligned =
+                run(Mode.UNALIGNED);
+
+        System.out.println();
+
+        System.out.println(
+                "================ CHECKPOINT COMPARISON ================");
+
+        System.out.printf(
+                "%-36s %12s %12s%n",
+                "Metric",
+                "ALIGNED",
+                "UNALIGNED");
+
+        printDouble(
+                "Barrier span (ms)",
+                aligned.barrierSpanMs,
+                unaligned.barrierSpanMs);
+
+        printDouble(
+                "Snapshot start delay (ms)",
+                aligned.snapshotStartDelayMs,
+                unaligned.snapshotStartDelayMs);
+
+        printDouble(
+                "Snapshot capture time (ms)",
+                aligned.snapshotCaptureMs,
+                unaligned.snapshotCaptureMs);
+
+        printDouble(
+                "Execution time (ms)",
+                aligned.elapsedMs,
+                unaligned.elapsedMs);
+
+        printDouble(
+                "Throughput (events/sec)",
+                aligned.throughput,
+                unaligned.throughput);
+
+        printInt(
+                "Max buffered readings",
+                aligned.buffered,
+                unaligned.buffered);
+
+        printInt(
+                "Operator snapshot records",
+                aligned.operatorRecords,
+                unaligned.operatorRecords);
+
+        printInt(
+                "Channel-state records",
+                aligned.channelRecords,
+                unaligned.channelRecords);
+
+        printInt(
+                "Total checkpoint records",
+                aligned.operatorRecords
+                        + aligned.channelRecords,
+                unaligned.operatorRecords
+                        + unaligned.channelRecords);
+
+        printInt(
+                "Operator payload bytes",
+                aligned.operatorBytes,
+                unaligned.operatorBytes);
+
+        printInt(
+                "Channel-state payload bytes",
+                aligned.channelBytes,
+                unaligned.channelBytes);
+
+        printInt(
+                "Total checkpoint payload bytes",
+                aligned.operatorBytes
+                        + aligned.channelBytes,
+                unaligned.operatorBytes
+                        + unaligned.channelBytes);
+
+        printInt(
+                "Readings processed",
+                aligned.processed,
+                unaligned.processed);
+
+        System.out.printf(
+                "%-36s %12s %12s%n",
+                "Correctness",
+                aligned.pass ? "PASS" : "FAIL",
+                unaligned.pass ? "PASS" : "FAIL");
+
+        System.out.println();
+
+        System.out.println(
+                "Barrier span measures first to second"
+                        + " barrier arrival at the operator.");
+
+        System.out.println(
+                "Snapshot start delay measures first"
+                        + " barrier to snapshot initiation.");
+
+        System.out.println(
+                "Snapshot capture time measures"
+                        + " in-memory operator-state copying.");
+
+        System.out.println(
+                "Payload sizes use UTF-8 serialized state,"
+                        + " not JVM memory or disk usage.");
+
+        System.out.println(
+                "Checkpoint records represent readings"
+                        + " summarized by operator state"
+                        + " or preserved in channel state.");
+
+        System.out.println(
+                "Snapshots are in memory.");
+
+        System.out.println(
+                "Checkpoint reconstruction is verified,"
+                        + " but no process crash is injected.");
+
+        System.out.println(
+                "All timings are actual elapsed measurements.");
     }
 }

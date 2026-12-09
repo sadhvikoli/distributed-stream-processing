@@ -1,0 +1,7 @@
+Sensor repeated-run benchmark
+Timestamp: 2026-12-09T20:33:08.476680Z
+Java: 21.0.9
+OS: Mac OS X
+OS version: 27.2.1
+Architecture: aarch64
+Available processors: 10

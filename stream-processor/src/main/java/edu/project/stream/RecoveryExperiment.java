@@ -1,4 +1,3 @@
-
 package edu.project.stream;
 
 import java.io.*;
@@ -8,17 +7,19 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /**
- * Stage 5: Automated distributed recovery experiment.
+ * Stage 5: Automated distributed sensor recovery experiment.
  *
  * Features:
  * - Three real Worker JVM processes
  * - TCP communication
+ * - Synthetic temperature sensor readings
  * - Durable checkpoints
  * - Automatic Worker-2 crash injection
  * - Automatic process restart
  * - Checkpoint restoration
- * - Event replay
+ * - Deterministic event replay
  * - Final correctness verification
+ * - Recovery and checkpoint performance metrics
  */
 public class RecoveryExperiment {
 
@@ -29,11 +30,7 @@ public class RecoveryExperiment {
     static final int BASE_PORT = 18500;
 
     static final Path DIR =
-        Paths.get("recovery-experiment-data");
-
-    static final String[] FRUITS = {
-        "apple", "banana", "apple", "orange", "grape"
-    };
+            Paths.get("sensor-recovery-experiment-data");
 
     // ==========================================
     // WORKER STATE
@@ -45,8 +42,8 @@ public class RecoveryExperiment {
 
         int last = 0;
 
-        Map<String, Integer> counts =
-            new TreeMap<>();
+        TemperatureState temperatureState =
+                new TemperatureState();
     }
 
     // ==========================================
@@ -59,29 +56,27 @@ public class RecoveryExperiment {
         Files.createDirectories(path.getParent());
 
         Path temp = path.resolveSibling(
-            path.getFileName() + ".tmp"
-        );
+                path.getFileName() + ".tmp");
 
-        try (ObjectOutputStream out =
-                 new ObjectOutputStream(
-                     Files.newOutputStream(temp))) {
+        try (ObjectOutputStream out = new ObjectOutputStream(
+                Files.newOutputStream(temp))) {
 
             out.writeObject(state);
         }
 
         try {
             Files.move(
-                temp,
-                path,
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE
-            );
+                    temp,
+                    path,
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+
         } catch (AtomicMoveNotSupportedException e) {
+
             Files.move(
-                temp,
-                path,
-                StandardCopyOption.REPLACE_EXISTING
-            );
+                    temp,
+                    path,
+                    StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -91,9 +86,8 @@ public class RecoveryExperiment {
 
     static State load(Path path) throws Exception {
 
-        try (ObjectInputStream in =
-                 new ObjectInputStream(
-                     Files.newInputStream(path))) {
+        try (ObjectInputStream in = new ObjectInputStream(
+                Files.newInputStream(path))) {
 
             return (State) in.readObject();
         }
@@ -111,9 +105,8 @@ public class RecoveryExperiment {
 
         if (!expected.equals(actual)) {
             throw new IOException(
-                "Expected " + expected
-                + ", but received " + actual
-            );
+                    "Expected " + expected
+                            + ", but received " + actual);
         }
     }
 
@@ -124,33 +117,30 @@ public class RecoveryExperiment {
     static Socket connect(int port)
             throws Exception {
 
-        for (int attempt = 0;
-             attempt < 100;
-             attempt++) {
+        for (int attempt = 0; attempt < 100; attempt++) {
+
+            Socket socket = new Socket();
 
             try {
-                Socket socket = new Socket();
 
                 socket.connect(
-                    new InetSocketAddress(
-                        "127.0.0.1",
-                        port
-                    ),
-                    500
-                );
+                        new InetSocketAddress(
+                                "127.0.0.1", port),
+                        500);
 
                 socket.setSoTimeout(15000);
 
                 return socket;
 
             } catch (IOException e) {
+
+                socket.close();
                 Thread.sleep(50);
             }
         }
 
         throw new IOException(
-            "Unable to connect to port " + port
-        );
+                "Unable to connect to port " + port);
     }
 
     // ==========================================
@@ -164,44 +154,52 @@ public class RecoveryExperiment {
         State state;
 
         if (restoredCheckpoint == 0) {
+
             state = new State();
+
         } else {
+
             state = load(
-                DIR.resolve(
-                    "worker-" + index
-                    + "-" + restoredCheckpoint
-                    + ".dat"
-                )
-            );
+                    DIR.resolve(
+                            "worker-" + index
+                                    + "-" + restoredCheckpoint
+                                    + ".dat"));
+
+            if (state.last != restoredCheckpoint) {
+                throw new IllegalStateException(
+                        "Invalid restored checkpoint");
+            }
+
+            System.out.printf(
+                    "Worker-%d restored checkpoint %d"
+                            + " | State: %s%n",
+                    index,
+                    restoredCheckpoint,
+                    state.temperatureState);
         }
 
-        try (ServerSocket server =
-                 new ServerSocket(BASE_PORT + index)) {
+        try (ServerSocket server = new ServerSocket()) {
 
             server.setReuseAddress(true);
 
+            server.bind(
+                    new InetSocketAddress(BASE_PORT + index));
+
             System.out.printf(
-                "Worker-%d listening | restored event %d%n",
-                index,
-                state.last
-            );
+                    "Worker-%d listening | restored event %d%n",
+                    index,
+                    state.last);
 
             try (
-                Socket upstream = server.accept();
+                    Socket upstream = server.accept();
 
-                BufferedReader reader =
-                    new BufferedReader(
-                        new InputStreamReader(
-                            upstream.getInputStream()
-                        )
-                    );
+                    BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(
+                                    upstream.getInputStream()));
 
-                PrintWriter ack =
-                    new PrintWriter(
-                        upstream.getOutputStream(),
-                        true
-                    )
-            ) {
+                    PrintWriter ack = new PrintWriter(
+                            upstream.getOutputStream(),
+                            true)) {
 
                 Socket downstream = null;
                 PrintWriter forward = null;
@@ -212,59 +210,52 @@ public class RecoveryExperiment {
                     if (index < 3) {
 
                         downstream = connect(
-                            BASE_PORT + index + 1
-                        );
+                                BASE_PORT + index + 1);
 
                         forward = new PrintWriter(
-                            downstream.getOutputStream(),
-                            true
-                        );
+                                downstream.getOutputStream(),
+                                true);
 
-                        downstreamAck =
-                            new BufferedReader(
+                        downstreamAck = new BufferedReader(
                                 new InputStreamReader(
-                                    downstream.getInputStream()
-                                )
-                            );
+                                        downstream.getInputStream()));
                     }
 
                     String line;
 
-                    while ((line = reader.readLine())
-                            != null) {
+                    while ((line = reader.readLine()) != null) {
 
                         // --------------------------
-                        // PROCESS EVENT
+                        // PROCESS SENSOR EVENT
                         // --------------------------
 
                         if (line.startsWith("EVENT ")) {
 
-                            String[] parts =
-                                line.split(" ", 3);
+                            String[] parts = line.split(" ", 3);
 
                             int eventId =
-                                Integer.parseInt(parts[1]);
+                                    Integer.parseInt(parts[1]);
 
-                            String fruit = parts[2];
+                            SensorReading reading =
+                                    SensorReading.deserialize(parts[2]);
+
+                            if (reading.eventId() != eventId) {
+
+                                throw new IllegalStateException(
+                                        "Event ID mismatch");
+                            }
 
                             if (eventId > state.last) {
 
-                                if (eventId
-                                        != state.last + 1) {
+                                if (eventId != state.last + 1) {
 
-                                    throw new
-                                        IllegalStateException(
+                                    throw new IllegalStateException(
                                             "Worker-" + index
-                                            + " missing event "
-                                            + eventId
-                                        );
+                                                    + " missing event before "
+                                                    + eventId);
                                 }
 
-                                state.counts.merge(
-                                    fruit,
-                                    1,
-                                    Integer::sum
-                                );
+                                state.temperatureState.process(reading);
 
                                 state.last = eventId;
                             }
@@ -274,14 +265,12 @@ public class RecoveryExperiment {
                                 forward.println(line);
 
                                 requireAck(
-                                    downstreamAck,
-                                    "EVENT_OK " + eventId
-                                );
+                                        downstreamAck,
+                                        "EVENT_OK " + eventId);
                             }
 
                             ack.println(
-                                "EVENT_OK " + eventId
-                            );
+                                    "EVENT_OK " + eventId);
                         }
 
                         // --------------------------
@@ -291,35 +280,29 @@ public class RecoveryExperiment {
                         else if (line.startsWith(
                                 "CHECKPOINT ")) {
 
-                            int checkpointId =
-                                Integer.parseInt(
-                                    line.substring(11)
-                                );
+                            int checkpointId = Integer.parseInt(
+                                    line.substring(11));
 
                             save(
-                                DIR.resolve(
-                                    "worker-" + index
-                                    + "-" + checkpointId
-                                    + ".dat"
-                                ),
-                                state
-                            );
+                                    DIR.resolve(
+                                            "worker-" + index
+                                                    + "-" + checkpointId
+                                                    + ".dat"),
+                                    state);
 
                             if (forward != null) {
 
                                 forward.println(line);
 
                                 requireAck(
-                                    downstreamAck,
-                                    "CHECKPOINT_OK "
-                                    + checkpointId
-                                );
+                                        downstreamAck,
+                                        "CHECKPOINT_OK "
+                                                + checkpointId);
                             }
 
                             ack.println(
-                                "CHECKPOINT_OK "
-                                + checkpointId
-                            );
+                                    "CHECKPOINT_OK "
+                                            + checkpointId);
                         }
 
                         // --------------------------
@@ -333,18 +316,15 @@ public class RecoveryExperiment {
                                 forward.println("END");
 
                                 requireAck(
-                                    downstreamAck,
-                                    "END_OK"
-                                );
+                                        downstreamAck,
+                                        "END_OK");
                             }
 
                             save(
-                                DIR.resolve(
-                                    "worker-" + index
-                                    + "-final.dat"
-                                ),
-                                state
-                            );
+                                    DIR.resolve(
+                                            "worker-" + index
+                                                    + "-final.dat"),
+                                    state);
 
                             ack.println("END_OK");
 
@@ -352,11 +332,9 @@ public class RecoveryExperiment {
                         }
 
                         else {
-                            throw new
-                                IllegalArgumentException(
-                                    "Unknown message: "
-                                    + line
-                                );
+
+                            throw new IllegalArgumentException(
+                                    "Unknown message: " + line);
                         }
                     }
 
@@ -376,8 +354,7 @@ public class RecoveryExperiment {
 
     static class Cluster implements AutoCloseable {
 
-        final List<Process> processes =
-            new ArrayList<>();
+        final List<Process> processes = new ArrayList<>();
 
         Socket source;
         PrintWriter send;
@@ -386,70 +363,67 @@ public class RecoveryExperiment {
         Cluster(int restoredCheckpoint)
                 throws Exception {
 
-            String javaExecutable =
-                Paths.get(
+            String javaExecutable = Paths.get(
                     System.getProperty("java.home"),
                     "bin",
-                    "java"
-                ).toString();
+                    "java").toString();
 
             String classpath =
-                System.getProperty("java.class.path");
+                    System.getProperty("java.class.path");
 
-            // Start downstream workers first.
-            for (int index = 3;
-                 index >= 1;
-                 index--) {
+            try {
 
-                Process process =
-                    new ProcessBuilder(
-                        javaExecutable,
-                        "-cp",
-                        classpath,
-                        RecoveryExperiment.class.getName(),
-                        "worker",
-                        Integer.toString(index),
-                        Integer.toString(
-                            restoredCheckpoint
-                        )
-                    )
-                    .inheritIO()
-                    .start();
+                // Start downstream workers first.
 
-                processes.add(process);
+                for (int index = 3; index >= 1; index--) {
+
+                    Process process = new ProcessBuilder(
+                            javaExecutable,
+                            "-cp",
+                            classpath,
+                            RecoveryExperiment.class.getName(),
+                            "worker",
+                            Integer.toString(index),
+                            Integer.toString(restoredCheckpoint))
+                            .inheritIO()
+                            .start();
+
+                    processes.add(process);
+                }
+
+                source = connect(BASE_PORT + 1);
+
+                send = new PrintWriter(
+                        source.getOutputStream(),
+                        true);
+
+                ack = new BufferedReader(
+                        new InputStreamReader(
+                                source.getInputStream()));
+
+            } catch (Exception e) {
+
+                close();
+                throw e;
             }
-
-            source = connect(BASE_PORT + 1);
-
-            send = new PrintWriter(
-                source.getOutputStream(),
-                true
-            );
-
-            ack = new BufferedReader(
-                new InputStreamReader(
-                    source.getInputStream()
-                )
-            );
         }
 
         // --------------------------
-        // SEND EVENT
+        // SEND SENSOR EVENT
         // --------------------------
 
         void event(int eventId) throws Exception {
 
-            String fruit =
-                FRUITS[(eventId - 1) % FRUITS.length];
+            SensorReading reading =
+                    SensorDataGenerator.generate(eventId);
 
             send.println(
-                "EVENT " + eventId + " " + fruit
-            );
+                    "EVENT " + eventId + " "
+                            + reading.serialize());
 
             requireAck(
-                ack,
-                "EVENT_OK " + eventId
-            );
+                    ack,
+                    "EVENT_OK " + eventId);
         }
 
         // --------------------------
@@ -460,13 +434,11 @@ public class RecoveryExperiment {
                 throws Exception {
 
             send.println(
-                "CHECKPOINT " + checkpointId
-            );
+                    "CHECKPOINT " + checkpointId);
 
             requireAck(
-                ack,
-                "CHECKPOINT_OK " + checkpointId
-            );
+                    ack,
+                    "CHECKPOINT_OK " + checkpointId);
         }
 
         // --------------------------
@@ -488,6 +460,7 @@ public class RecoveryExperiment {
         public void close() {
 
             if (source != null) {
+
                 try {
                     source.close();
                 } catch (IOException ignored) {
@@ -495,16 +468,17 @@ public class RecoveryExperiment {
             }
 
             for (Process process : processes) {
+
                 process.destroyForcibly();
             }
 
             for (Process process : processes) {
 
                 try {
+
                     process.waitFor(
-                        2,
-                        TimeUnit.SECONDS
-                    );
+                            2,
+                            TimeUnit.SECONDS);
 
                 } catch (InterruptedException e) {
 
@@ -515,6 +489,27 @@ public class RecoveryExperiment {
     }
 
     // ==========================================
+    // CHECKPOINT SIZE
+    // ==========================================
+
+    static long checkpointSize(int checkpointId)
+            throws IOException {
+
+        long bytes = 0;
+
+        for (int index = 1; index <= 3; index++) {
+
+            bytes += Files.size(
+                    DIR.resolve(
+                            "worker-" + index
+                                    + "-" + checkpointId
+                                    + ".dat"));
+        }
+
+        return bytes;
+    }
+
+    // ==========================================
     // COORDINATOR
     // ==========================================
 
@@ -522,11 +517,13 @@ public class RecoveryExperiment {
 
         Files.createDirectories(DIR);
 
-        // Clear previous experiment files.
+        // Clear previous sensor experiment files.
+
         try (java.util.stream.Stream<Path> paths =
-                 Files.list(DIR)) {
+                     Files.list(DIR)) {
 
             for (Path path : paths.toList()) {
+
                 Files.delete(path);
             }
         }
@@ -534,13 +531,31 @@ public class RecoveryExperiment {
         int latestCompleted = 0;
         int checkpoints = 0;
         int replayed = 0;
+        int workerCrashes = 0;
+
+        long totalCheckpointBytes = 0;
+
+        double totalCheckpointMs = 0.0;
+        double recoveryMs = 0.0;
+        double restartMs = 0.0;
+        double replayMs = 0.0;
 
         boolean failureInjected = false;
 
-        long experimentStart =
-            System.nanoTime();
+        long experimentStart = System.nanoTime();
 
         Cluster cluster = null;
+
+        System.out.println(
+                "========== SENSOR RECOVERY EXPERIMENT ==========");
+
+        System.out.println("Total readings: " + EVENTS);
+        System.out.println("Sensors: 3");
+        System.out.println("Workers: 3");
+        System.out.println("Checkpoint interval: " + EVERY);
+        System.out.println("Failure at event: " + CRASH_AT);
+
+        System.out.println();
 
         try {
 
@@ -559,30 +574,38 @@ public class RecoveryExperiment {
                 if (eventId % EVERY == 0) {
 
                     long checkpointStart =
-                        System.nanoTime();
+                            System.nanoTime();
 
                     cluster.checkpoint(eventId);
 
                     Files.writeString(
-                        DIR.resolve("completed.txt"),
-                        Integer.toString(eventId)
-                    );
+                            DIR.resolve("completed.txt"),
+                            Integer.toString(eventId));
 
                     latestCompleted = eventId;
+
                     checkpoints++;
 
                     double checkpointMs =
-                        (System.nanoTime()
-                            - checkpointStart)
-                        / 1_000_000.0;
+                            (System.nanoTime()
+                                    - checkpointStart)
+                                    / 1_000_000.0;
+
+                    long checkpointBytes =
+                            checkpointSize(eventId);
+
+                    totalCheckpointMs += checkpointMs;
+
+                    totalCheckpointBytes += checkpointBytes;
 
                     System.out.printf(
-                        Locale.US,
-                        "GLOBAL CHECKPOINT at event %d "
-                        + "completed in %.2f ms%n",
-                        eventId,
-                        checkpointMs
-                    );
+                            Locale.US,
+                            "GLOBAL CHECKPOINT at event %d "
+                                    + "completed in %.2f ms"
+                                    + " | Size: %d bytes%n",
+                            eventId,
+                            checkpointMs,
+                            checkpointBytes);
                 }
 
                 // --------------------------
@@ -594,56 +617,92 @@ public class RecoveryExperiment {
 
                     failureInjected = true;
 
+                    workerCrashes++;
+
                     System.out.println();
+
                     System.out.println(
-                        "*** KILLING Worker-2 "
-                        + "at event " + eventId
-                        + " ***"
-                    );
+                            "*** KILLING Worker-2 "
+                                    + "at event " + eventId
+                                    + " ***");
+
+                    long recoveryStart =
+                            System.nanoTime();
 
                     // Processes started in order:
                     // Worker-3, Worker-2, Worker-1
+
                     Process failedWorker =
-                        cluster.processes.get(1);
+                            cluster.processes.get(1);
 
                     failedWorker.destroyForcibly();
+
                     failedWorker.waitFor();
 
                     // Stop remaining workers.
+
                     cluster.close();
 
                     System.out.println(
-                        "Restarting all workers from "
-                        + "checkpoint event "
-                        + latestCompleted
-                    );
+                            "Restarting all workers from "
+                                    + "checkpoint event "
+                                    + latestCompleted);
 
                     // Restart the complete pipeline.
-                    cluster = new Cluster(
-                        latestCompleted
-                    );
+
+                    cluster = new Cluster(latestCompleted);
+
+                    restartMs =
+                            (System.nanoTime()
+                                    - recoveryStart)
+                                    / 1_000_000.0;
 
                     // --------------------------
                     // EVENT REPLAY
                     // --------------------------
 
-                    for (int replayId =
-                             latestCompleted + 1;
+                    long replayStart =
+                            System.nanoTime();
+
+                    for (int replayId = latestCompleted + 1;
                          replayId <= eventId;
                          replayId++) {
 
                         cluster.event(replayId);
+
                         replayed++;
                     }
 
-                    System.out.println(
-                        "RECOVERY COMPLETED"
-                    );
+                    replayMs =
+                            (System.nanoTime()
+                                    - replayStart)
+                                    / 1_000_000.0;
+
+                    recoveryMs =
+                            (System.nanoTime()
+                                    - recoveryStart)
+                                    / 1_000_000.0;
 
                     System.out.println(
-                        "Events replayed: "
-                        + replayed
-                    );
+                            "RECOVERY COMPLETED");
+
+                    System.out.println(
+                            "Events replayed: " + replayed);
+
+                    System.out.printf(
+                            Locale.US,
+                            "Restart and source reconnect: %.2f ms%n",
+                            restartMs);
+
+                    System.out.printf(
+                            Locale.US,
+                            "Replay duration: %.2f ms%n",
+                            replayMs);
+
+                    System.out.printf(
+                            Locale.US,
+                            "Total recovery duration: %.2f ms%n",
+                            recoveryMs);
 
                     System.out.println();
                 }
@@ -654,108 +713,162 @@ public class RecoveryExperiment {
         } finally {
 
             if (cluster != null) {
+
                 cluster.close();
             }
+        }
+
+        double elapsedMs =
+                (System.nanoTime() - experimentStart)
+                        / 1_000_000.0;
+
+        // ======================================
+        // EXPECTED SENSOR STATE
+        // ======================================
+
+        TemperatureState expected =
+                new TemperatureState();
+
+        for (int eventId = 1;
+             eventId <= EVENTS;
+             eventId++) {
+
+            expected.process(
+                    SensorDataGenerator.generate(eventId));
         }
 
         // ======================================
         // FINAL CORRECTNESS VERIFICATION
         // ======================================
 
-        Map<String, Integer> expected =
-            new TreeMap<>();
-
-        for (int eventId = 1;
-             eventId <= EVENTS;
-             eventId++) {
-
-            String fruit =
-                FRUITS[(eventId - 1) % FRUITS.length];
-
-            expected.merge(
-                fruit,
-                1,
-                Integer::sum
-            );
-        }
-
         boolean pass = true;
 
         System.out.println();
-        System.out.println(
-            "========== FINAL WORKER STATES =========="
-        );
 
-        for (int index = 1;
-             index <= 3;
-             index++) {
+        System.out.println(
+                "========== EXPECTED SENSOR STATE ==========");
+
+        System.out.println(expected);
+
+        System.out.println();
+
+        System.out.println(
+                "========== FINAL WORKER STATES ==========");
+
+        for (int index = 1; index <= 3; index++) {
 
             State state = load(
-                DIR.resolve(
-                    "worker-" + index
-                    + "-final.dat"
-                )
-            );
+                    DIR.resolve(
+                            "worker-" + index
+                                    + "-final.dat"));
 
             boolean correct =
-                state.last == EVENTS
-                && state.counts.equals(expected);
+                    state.last == EVENTS
+                            && state.temperatureState.serialize()
+                            .equals(expected.serialize());
 
             System.out.printf(
-                "Worker-%d | last event=%d "
-                + "| counts=%s | correctness=%s%n",
-                index,
-                state.last,
-                state.counts,
-                correct ? "PASS" : "FAIL"
-            );
+                    "Worker-%d | last event=%d "
+                            + "| %s | correctness=%s%n",
+                    index,
+                    state.last,
+                    state.temperatureState,
+                    correct ? "PASS" : "FAIL");
 
             pass &= correct;
         }
 
-        double elapsedMs =
-            (System.nanoTime()
-                - experimentStart)
-            / 1_000_000.0;
+        pass &= checkpoints == EVENTS / EVERY;
+        pass &= workerCrashes == 1;
+        pass &= replayed == CRASH_AT % EVERY;
+
+        // ======================================
+        // PERFORMANCE METRICS
+        // ======================================
+
+        double throughput =
+                EVENTS / (elapsedMs / 1000.0);
+
+        double averageCheckpointMs =
+                checkpoints == 0
+                        ? 0.0
+                        : totalCheckpointMs / checkpoints;
+
+        double averageCheckpointBytes =
+                checkpoints == 0
+                        ? 0.0
+                        : (double) totalCheckpointBytes
+                                / checkpoints;
 
         System.out.println();
-        System.out.println(
-            "========== RECOVERY RESULTS =========="
-        );
 
         System.out.println(
-            "Total events: " + EVENTS
-        );
+                "========== RECOVERY RESULTS ==========");
 
         System.out.println(
-            "Completed checkpoints: "
-            + checkpoints
-        );
+                "Total events: " + EVENTS);
 
         System.out.println(
-            "Worker crashes: 1"
-        );
+                "Completed checkpoints: " + checkpoints);
 
         System.out.println(
-            "Events replayed: "
-            + replayed
-        );
+                "Worker crashes: " + workerCrashes);
+
+        System.out.println(
+                "Events replayed: " + replayed);
 
         System.out.printf(
-            Locale.US,
-            "Total elapsed time: %.2f ms%n",
-            elapsedMs
-        );
+                Locale.US,
+                "Average checkpoint duration: %.2f ms%n",
+                averageCheckpointMs);
+
+        System.out.printf(
+                Locale.US,
+                "Total checkpoint duration: %.2f ms%n",
+                totalCheckpointMs);
+
+        System.out.printf(
+                Locale.US,
+                "Average global checkpoint size: %.2f bytes%n",
+                averageCheckpointBytes);
 
         System.out.println(
-            "Correctness: "
-            + (pass ? "PASS" : "FAIL")
-        );
+                "Total checkpoint size: "
+                        + totalCheckpointBytes + " bytes");
+
+        System.out.printf(
+                Locale.US,
+                "Restart and source reconnect: %.2f ms%n",
+                restartMs);
+
+        System.out.printf(
+                Locale.US,
+                "Replay duration: %.2f ms%n",
+                replayMs);
+
+        System.out.printf(
+                Locale.US,
+                "Total recovery duration: %.2f ms%n",
+                recoveryMs);
+
+        System.out.printf(
+                Locale.US,
+                "Total elapsed time: %.2f ms%n",
+                elapsedMs);
+
+        System.out.printf(
+                Locale.US,
+                "Effective throughput: %.2f events/sec%n",
+                throughput);
+
+        System.out.println(
+                "Correctness: "
+                        + (pass ? "PASS" : "FAIL"));
 
         if (!pass) {
+
             throw new IllegalStateException(
-                "Recovery correctness failed"
-            );
+                    "Recovery correctness failed");
         }
     }
 
@@ -770,15 +883,14 @@ public class RecoveryExperiment {
                 && args[0].equals("worker")) {
 
             int workerIndex =
-                Integer.parseInt(args[1]);
+                    Integer.parseInt(args[1]);
 
             int restoredCheckpoint =
-                Integer.parseInt(args[2]);
+                    Integer.parseInt(args[2]);
 
             worker(
-                workerIndex,
-                restoredCheckpoint
-            );
+                    workerIndex,
+                    restoredCheckpoint);
 
         } else {
 
