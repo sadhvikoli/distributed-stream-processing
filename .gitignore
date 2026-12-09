@@ -30,3 +30,14 @@ stage13-results/
 .env.*
 *.key
 *.pem
+
+# Generated sensor checkpoint data
+sensor-stage*-checkpoints/
+sensor-recovery-experiment-data/
+integrated-checkpoints/
+checkpoints/
+checkpoints-fruit-backup-*/
+
+# Temporary benchmark exports
+integrated-benchmark-charts.zip
+stream-processor-review.zip
