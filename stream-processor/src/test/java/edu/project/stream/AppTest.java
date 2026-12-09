@@ -1,105 +1,190 @@
+
 package edu.project.stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.Map;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class AppTest {
 
-    @Test
-    void duplicateEventDoesNotChangeWorkerState() throws Exception {
+    @TempDir
+    Path tempDir;
 
-        Worker worker = new Worker("Test-Worker");
+    private void processEvent(Worker worker, int eventId)
+            throws Exception {
 
-        Method processEvent = Worker.class.getDeclaredMethod(
+        Method method = Worker.class.getDeclaredMethod(
                 "processEvent", String.class);
-        processEvent.setAccessible(true);
 
-        processEvent.invoke(worker, "1:apple");
-        processEvent.invoke(worker, "2:apple");
-        processEvent.invoke(worker, "2:apple");
+        method.setAccessible(true);
 
-        Field countsField = Worker.class.getDeclaredField("counts");
-        countsField.setAccessible(true);
+        SensorReading reading =
+                SensorDataGenerator.generate(eventId);
 
-        @SuppressWarnings("unchecked")
-        Map<String, Integer> counts = (Map<String, Integer>) countsField.get(worker);
+        method.invoke(worker,
+                eventId + ":" + reading.serialize());
+    }
 
-        assertEquals(2, counts.get("apple"));
+    private TemperatureState getState(Worker worker)
+            throws Exception {
+
+        Field field = Worker.class.getDeclaredField(
+                "temperatureState");
+
+        field.setAccessible(true);
+
+        return (TemperatureState) field.get(worker);
+    }
+
+    private void saveCheckpoint(Worker worker, long checkpointId)
+            throws Exception {
+
+        Method method = Worker.class.getDeclaredMethod(
+                "saveCheckpoint", long.class);
+
+        method.setAccessible(true);
+        method.invoke(worker, checkpointId);
     }
 
     @Test
-    void olderEventDoesNotChangeWorkerState() throws Exception {
+    void duplicateEventDoesNotChangeWorkerState()
+            throws Exception {
 
-        Worker worker = new Worker("Test-Worker");
+        CheckpointStore store = new CheckpointStore(tempDir);
+        Worker worker = new Worker("Worker-1", store);
 
-        Method processEvent = Worker.class.getDeclaredMethod(
-                "processEvent", String.class);
-        processEvent.setAccessible(true);
+        processEvent(worker, 1);
+        processEvent(worker, 2);
 
-        processEvent.invoke(worker, "1:apple");
-        processEvent.invoke(worker, "2:banana");
-        processEvent.invoke(worker, "3:apple");
+        String before = getState(worker).serialize();
+
+        // Send a duplicate event.
+        processEvent(worker, 2);
+
+        assertEquals(2L, getState(worker).getCount());
+        assertEquals(before, getState(worker).serialize());
+        assertEquals(26.35,
+                getState(worker).getAverage(), 0.0001);
+    }
+
+    @Test
+    void olderEventDoesNotChangeWorkerState()
+            throws Exception {
+
+        CheckpointStore store = new CheckpointStore(tempDir);
+        Worker worker = new Worker("Worker-1", store);
+
+        processEvent(worker, 1);
+        processEvent(worker, 2);
+        processEvent(worker, 3);
+
+        String before = getState(worker).serialize();
 
         // An older event arrives after event 3.
-        processEvent.invoke(worker, "2:banana");
+        processEvent(worker, 2);
 
-        Field countsField = Worker.class.getDeclaredField("counts");
-        countsField.setAccessible(true);
-
-        @SuppressWarnings("unchecked")
-        Map<String, Integer> counts = (Map<String, Integer>) countsField.get(worker);
-
-        assertEquals(2, counts.get("apple"));
-        assertEquals(1, counts.get("banana"));
+        assertEquals(3L, getState(worker).getCount());
+        assertEquals(before, getState(worker).serialize());
+        assertEquals(29.5,
+                getState(worker).getAverage(), 0.0001);
     }
 
     @Test
-    void checkpointPersistsCorrectWorkerState() throws Exception {
+    void checkpointPersistsCorrectWorkerState()
+            throws Exception {
 
-        String workerId = "JUnit-" + java.util.UUID.randomUUID();
-        long checkpointId = 1L;
+        CheckpointStore store = new CheckpointStore(tempDir);
+        Worker worker = new Worker("Worker-1", store);
 
-        Worker worker = new Worker(workerId);
-
-        Method processEvent = Worker.class.getDeclaredMethod(
-                "processEvent", String.class);
-        processEvent.setAccessible(true);
-
-        processEvent.invoke(worker, "1:apple");
-        processEvent.invoke(worker, "2:banana");
-        processEvent.invoke(worker, "3:apple");
-
-        Method saveCheckpoint = Worker.class.getDeclaredMethod(
-                "saveCheckpoint", long.class);
-        saveCheckpoint.setAccessible(true);
-
-        java.nio.file.Path checkpoint = java.nio.file.Path.of(
-                "checkpoints",
-                workerId + "-checkpoint-" + checkpointId + ".dat");
-
-        try {
-            saveCheckpoint.invoke(worker, checkpointId);
-
-            try (java.io.ObjectInputStream input = new java.io.ObjectInputStream(
-                    java.nio.file.Files.newInputStream(checkpoint))) {
-
-                Object savedCounts = input.readObject();
-                long savedEventId = input.readLong();
-
-                assertEquals(
-                        Map.of("apple", 2, "banana", 1),
-                        savedCounts);
-
-                assertEquals(3L, savedEventId);
-            }
-        } finally {
-            java.nio.file.Files.deleteIfExists(checkpoint);
+        for (int i = 1; i <= 12; i++) {
+            processEvent(worker, i);
         }
+
+        saveCheckpoint(worker, 1L);
+
+        CheckpointStore.WorkerSnapshot snapshot =
+                store.restoreWorker("Worker-1", 1L);
+
+        assertEquals(1L, snapshot.checkpointId());
+        assertEquals(12L, snapshot.lastEventId());
+        assertEquals(12L, snapshot.state().getCount());
+
+        assertEquals(
+                getState(worker).serialize(),
+                snapshot.state().serialize());
+
+        assertEquals(24.5, snapshot.state().getMin(), 0.0001);
+        assertEquals(45.2, snapshot.state().getMax(), 0.0001);
+        assertEquals(2L, snapshot.state().getHighTemperatureCount());
     }
 
+    @Test
+    void globalCheckpointRequiresAllWorkers()
+            throws Exception {
+
+        CheckpointStore store = new CheckpointStore(tempDir);
+
+        Worker worker1 = new Worker("Worker-1", store);
+        Worker worker2 = new Worker("Worker-2", store);
+        Worker worker3 = new Worker("Worker-3", store);
+
+        for (int i = 1; i <= 10; i++) {
+            processEvent(worker1, i);
+            processEvent(worker2, i);
+            processEvent(worker3, i);
+        }
+
+        saveCheckpoint(worker1, 1L);
+        saveCheckpoint(worker2, 1L);
+
+        // Global commit must fail without Worker-3.
+        assertThrows(java.io.IOException.class,
+                () -> store.commitGlobal(1L, 10L));
+
+        assertEquals(0L,
+                store.latestGlobal().checkpointId());
+
+        saveCheckpoint(worker3, 1L);
+
+        store.commitGlobal(1L, 10L);
+
+        assertEquals(1L,
+                store.latestGlobal().checkpointId());
+
+        assertEquals(10L,
+                store.latestGlobal().lastEventId());
+    }
+
+    @Test
+    void corruptedCheckpointIsRejected()
+            throws Exception {
+
+        CheckpointStore store = new CheckpointStore(tempDir);
+        Worker worker = new Worker("Worker-1", store);
+
+        for (int i = 1; i <= 10; i++) {
+            processEvent(worker, i);
+        }
+
+        saveCheckpoint(worker, 1L);
+
+        Path checkpoint = tempDir.resolve(
+                "Worker-1-checkpoint-1.dat");
+
+        byte[] contents = Files.readAllBytes(checkpoint);
+
+        // Deliberately corrupt the checkpoint.
+        contents[10] ^= 0x01;
+
+        Files.write(checkpoint, contents);
+
+        assertThrows(java.io.IOException.class,
+                () -> store.restoreWorker("Worker-1", 1L));
+    }
 }
