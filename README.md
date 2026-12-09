@@ -2,271 +2,333 @@
 
 ## Overview
 
-This project explores fault tolerance in distributed stream-processing systems using coordinated checkpoints, consistent snapshots, failure recovery, and adaptive processing techniques.
+This project explores fault tolerance in distributed stream-processing systems using coordinated checkpoints, consistent snapshots, failure recovery, and adaptive checkpoint scheduling.
 
-The implementation uses Java 21, TCP socket communication, and Maven. It combines a working distributed processing pipeline with controlled experiments and simulations to evaluate different fault-tolerance mechanisms.
+The implementation uses Java 21, TCP sockets, and Maven. A synthetic temperature sensor monitoring workload is used to evaluate correctness, throughput, checkpoint overhead, and recovery performance. The project combines a working distributed pipeline with controlled component experiments and simulations.
 
-### Key Features
+## Motivation
 
-- **Distributed stream processing:** A TCP-based pipeline consisting of a Source and three Workers.
-- **Coordinated checkpointing:** A central coordinator initiates checkpoint barriers and tracks worker acknowledgments.
-- **Fault recovery:** Controlled worker failures, durable checkpoint restoration, and deterministic event replay.
-- **Adaptive checkpointing:** Comparison of fixed and adaptive checkpoint intervals using a simulation.
-- **Straggler analysis:** Measurement of processing delays, throughput, and end-to-end latency.
-- **Consistent snapshots:** Experiments comparing aligned and unaligned checkpointing in multi-input processing.
-- **Recovery algorithms:** Educational experiments exploring cascading rollback and communication-induced checkpointing.
-- **Checkpoint durability:** Atomic checkpoint replacement and recovery from an interrupted checkpoint write.
-- **Performance benchmarking:** Repeated experimental trials measuring correctness and performance.
+Frequent checkpoints reduce the amount of work that must be replayed after a failure but introduce processing and storage overhead. Less frequent checkpoints reduce this overhead but may increase recovery work. This project investigates how adaptive checkpoint intervals balance these competing requirements.
+
+## Key Features
+
+- Distributed temperature sensor processing using separate Java processes.
+- Coordinated checkpoint barriers and global checkpoint completion.
+- Durable checkpoint storage using atomic replacement and checksum validation.
+- Controlled worker failure recovery and deterministic event replay.
+- Duplicate event suppression and event ordering validation.
+- Fixed and adaptive checkpoint scheduling in the integrated pipeline.
+- Straggler analysis and adaptive flow control.
+- Aligned and unaligned multi-input snapshot experiments.
+- Educational experiments on cascading rollback and communication-induced checkpointing.
+- Recovery from interrupted checkpoint writes.
+- Automated tests and repeated performance benchmarks.
 
 ## Technology Stack
 
-- Java 21
-- Maven
-- TCP sockets
-- JUnit 5
-- Local filesystem checkpoint storage
+Java 21, Apache Maven, TCP sockets, JUnit 5, local filesystem checkpoint storage, CSV metrics, and SVG performance charts.
 
 ## Project Status
 
-Stages 1–13 have been implemented and experimentally evaluated. Stage 14 focuses on automated testing, documentation, reproducibility, and final presentation.
-
+Stage 16 integrates the temperature sensor workload, durable checkpoint restoration, and adaptive checkpoint scheduling. Five automated tests, 30 component benchmark executions, and 20 integrated benchmark executions passed during the final evaluation.
 
 ## System Architecture
 
-The system uses a distributed processing pipeline with a centralized checkpoint coordinator.
-
 ```text
                   Checkpoint Coordinator
-                    (TCP Port 6060)
-                    /   |   |   \
-                   /    |   |    \
-                Source  W1  W2   W3
+                       (Port 6060)
+                    /    |    |    \
+                Source   W1   W2    W3
                    |
                    | DATA / BARRIER
                    v
-              +----------+
-              | Worker-1 |
-              | Port 5050|
-              +----------+
+              +-----------+
+              | Worker-1  |
+              | Port 5050 |
+              +-----------+
                    |
                    v
-              +----------+
-              | Worker-2 |
-              +----------+
+              +-----------+
+              | Worker-2  |
+              | Port 5051 |
+              +-----------+
                    |
                    v
-              +----------+
-              | Worker-3 |
-              +----------+
+              +-----------+
+              | Worker-3  |
+              | Port 5052 |
+              +-----------+
 ```
+
+The coordinator automatically starts the Source and three Workers as separate Java processes and manages processing, checkpoint scheduling, failure injection, and recovery.
+
+### Temperature Sensor Workload
+
+Each reading contains an event ID, sensor ID, temperature in degrees Celsius, and timestamp. The Source generates deterministic synthetic readings from three logical sensors. Each Worker maintains the count, sum, minimum, maximum, number of readings above 40°C, and last processed event ID. Average temperature is derived from the sum and count.
 
 ### Main Components
 
-**Source:** Generates events with monotonically increasing IDs and sends them through the processing pipeline. It injects checkpoint barriers when instructed by the coordinator.
-
-**Workers:** Process events, maintain local frequency counts, suppress duplicate or older event IDs, and persist their state when checkpoint barriers arrive.
-
-**Checkpoint Coordinator:** Initiates checkpoints, collects acknowledgments from the three workers, and declares a global checkpoint complete after receiving all required acknowledgments.
+| Component | Responsibility |
+|---|---|
+| Source | Generates readings and injects checkpoint barriers |
+| Worker | Processes readings, maintains state, and saves checkpoints |
+| CheckpointCoordinator | Manages process lifecycle, scheduling, and recovery |
+| CheckpointStore | Stores, validates, and restores checkpoints |
+| SensorReading | Represents a temperature reading |
+| SensorDataGenerator | Generates reproducible workloads |
+| TemperatureState | Maintains aggregation state |
+| IntegratedCheckpointBenchmark | Evaluates fixed and adaptive scheduling |
 
 ### Coordinated Checkpoint Protocol
 
-1. The coordinator sends a checkpoint request to the Source.
-2. The Source inserts a barrier into the ordered event stream.
-3. Each Worker saves its local state when the barrier arrives.
-4. Each Worker forwards the barrier downstream and acknowledges the checkpoint.
-5. The coordinator marks the checkpoint complete after receiving acknowledgments from all three Workers.
+1. The coordinator instructs the Source to process events up to a selected offset.
+2. The coordinator waits for the Source and final Worker to confirm progress.
+3. The coordinator requests a checkpoint and the Source inserts a barrier.
+4. Each Worker saves its local state, forwards the barrier downstream where applicable, and acknowledges completion.
+5. The coordinator validates all three snapshots and commits the global checkpoint.
+6. Processing resumes from the current offset.
 
-Worker checkpoints are stored on the local filesystem using temporary files and atomic replacement.
+The integrated pipeline drains outstanding events before checkpoint creation. Separate multi-input experiments investigate snapshots containing in-flight channel data.
+
+### Checkpoint Durability
+
+Worker snapshots contain the Worker identity, checkpoint ID, last processed event ID, aggregation state, and checksum. Files are written using temporary files, file synchronization, and atomic replacement. A global checkpoint is committed only after all required Worker snapshots have been validated. Incomplete global checkpoints and corrupted snapshot files are rejected.
+
+### Failure Recovery
+
+1. A controlled Worker failure is injected at a selected event offset.
+2. The coordinator identifies the latest committed global checkpoint.
+3. The processing components are stopped and restarted from the committed offset.
+4. The Source replays events processed after the checkpoint.
+5. Normal processing resumes.
+
+Duplicate and older event IDs are ignored, while unexpected gaps are rejected. The final in-memory and durable states of all Workers are checked against the expected aggregation state.
+
+## Adaptive Checkpointing
+
+Fixed checkpointing uses an interval of 10 events. Adaptive checkpointing adjusts its interval using the following heuristic:
+
+| Parameter | Value |
+|---|---:|
+| Initial interval | 10 events |
+| Minimum interval | 5 events |
+| Maximum interval | 20 events |
+| Successful checkpoints before increase | 3 |
+| Interval increase | 2 events |
+| High replay threshold | 5 events |
+
+After three successful checkpoints without an intervening failure, the interval increases by two events, up to the maximum. Following a failure, the interval is set to five if at least five events require replay; otherwise it decreases by two, subject to the minimum. A final checkpoint is committed if needed at the end of processing.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Java Development Kit (JDK) 21
+- JDK 21
 - Apache Maven
 - Git
-- macOS, Linux, or another environment supporting Java TCP sockets
+- macOS or Linux
 
-### Clone the Repository
+### Build and Test
 
-```bash
-git clone https://github.com/sadhvikoli/distributed-stream-processing.git
-cd distributed-stream-processing/stream-processor
-```
-
-### Build the Project
-
-Compile the project and execute its automated tests:
-
-```bash
-mvn clean test
-```
-
-Package the application:
-
-```bash
-mvn package
-```
-
-### Automated Tests
-
-The project uses JUnit 5 to validate core worker behavior.
-
-The current test suite verifies:
-
-1. Duplicate events do not modify the worker's state.
-2. Older event IDs are ignored.
-3. Checkpoint files preserve event counts and the last processed event ID.
-
-These tests complement the distributed recovery and performance experiments, which are executed separately.
-
-### Experimental Validation
-
-The project includes experiments covering worker failures, checkpoint recovery, straggler behavior, multi-input snapshots, and checkpoint-write failures.
-
-Stage 13 provides a repeatable benchmark runner. In the previously recorded benchmark execution, all 25 experimental trials passed their correctness checks.
-
-Benchmark results are generated locally and are excluded from Git version control.
-
-
-## Running the Distributed Pipeline
-
-The application uses a TCP-based pipeline with three Workers and a centralized Checkpoint Coordinator.
-
-### Start the Components
-
-First, build the project:
+From the repository root:
 
 ```bash
 cd stream-processor
-mvn clean package
+mvn clean test
+mvn package
 ```
 
-Open five separate terminals in the `stream-processor` directory. Start the components in the following order.
+The final implementation is on the `stage16-integrated-adaptive-checkpointing` branch. If working from another branch, switch to it before building.
 
-**Terminal 1 — Checkpoint Coordinator**
+### Automated Tests
+
+The five JUnit tests validate duplicate suppression, older event suppression, checkpoint state restoration, rejection of incomplete global checkpoints, and rejection of corrupted checkpoint files.
+
+## Running the Distributed Pipeline
+
+Run all commands below from the `stream-processor` directory after building. Separate terminals are not required because the coordinator starts all processing components automatically.
 
 ```bash
-java -cp target/classes edu.project.stream.CheckpointCoordinator
+java -cp target/classes edu.project.stream.CheckpointCoordinator MODE EVENTS DELAY_MS FAILURE_OFFSETS
 ```
 
-**Terminal 2 — Worker-3**
+| Argument | Description |
+|---|---|
+| MODE | MANUAL, FIXED, or ADAPTIVE |
+| EVENTS | Total number of readings |
+| DELAY_MS | Delay between readings in milliseconds |
+| FAILURE_OFFSETS | Comma-separated event offsets or none |
+
+### Stable Environment
 
 ```bash
-java -cp target/classes edu.project.stream.Worker Worker-3 5052 none
+java -cp target/classes edu.project.stream.CheckpointCoordinator FIXED 1000 0 none
+java -cp target/classes edu.project.stream.CheckpointCoordinator ADAPTIVE 1000 0 none
 ```
 
-**Terminal 3 — Worker-2**
+### Failure Environment
 
 ```bash
-java -cp target/classes edu.project.stream.Worker Worker-2 5051 5052
+java -cp target/classes edu.project.stream.CheckpointCoordinator FIXED 1000 0 173,427,811
+java -cp target/classes edu.project.stream.CheckpointCoordinator ADAPTIVE 1000 0 173,427,811
 ```
 
-**Terminal 4 — Worker-1**
+### Manual Demonstration
 
 ```bash
-java -cp target/classes edu.project.stream.Worker Worker-1 5050 5051
+java -cp target/classes edu.project.stream.CheckpointCoordinator MANUAL 12 0 none
 ```
 
-**Terminal 5 — Source**
-
-```bash
-java -cp target/classes edu.project.stream.Source
-```
-
-Start each component before moving to the next. The downstream Workers must be listening before upstream Workers attempt to connect.
-
-### Initiate a Global Checkpoint
-
-Once all participants are registered, return to the Coordinator terminal and press **Enter**.
-
-The Coordinator sends a checkpoint request to the Source, which injects a barrier into the ordered event stream.
-
-Each Worker saves its local state, forwards the barrier downstream, and acknowledges the checkpoint.
-
-A successful checkpoint produces output similar to:
+Enter these commands interactively:
 
 ```text
-Starting checkpoint 1
-Worker-1 acknowledged checkpoint 1
-Worker-2 acknowledged checkpoint 1
-Worker-3 acknowledged checkpoint 1
-GLOBAL CHECKPOINT 1 COMPLETED
+send 5
+checkpoint
+send 10
+checkpoint
+finish
 ```
 
-The checkpoint files are written to the local `checkpoints/` directory.
+### Runtime Output
 
-### Stop the System
+Each execution reports checkpoint count, injected crashes, replayed events, final interval, checkpoint duration and bytes, restart and replay duration, total recovery duration, execution time, effective throughput, and correctness status.
 
-Press `Ctrl+C` in each terminal to stop the processes.
+Runtime checkpoints and logs are stored in unique directories under `integrated-checkpoints/`. Ports 5050, 5051, 5052, and 6060 must be available. Run scenarios sequentially to avoid port conflicts.
 
-### Important Notes
+## Experimental Evaluation
 
-- The pipeline uses localhost TCP connections.
-- The Coordinator listens on port `6060`.
-- The three Workers listen on ports `5050`, `5051`, and `5052`.
-- The Source generates 12 sample events and remains connected for additional checkpoint requests.
-- Checkpoint files are generated runtime artifacts and are excluded from Git version control.
+### Component Experiments
 
-## Reproducing the Benchmarks
+| Experiment | Evaluation focus |
+|---|---|
+| RecoveryExperiment | Worker failure, restoration, and replay |
+| StragglerExperiment | Throughput and latency under worker slowdowns |
+| StragglerDetectionExperiment | Adaptive flow control and processing backlog |
+| BarrierAlignmentExperiment | Aligned and unaligned snapshot behavior |
+| DurableMultiInputRecoveryExperiment | Durable multi-input snapshot recovery |
+| CheckpointFailureExperiment | Recovery from interrupted checkpoint writes |
 
-The Stage 13 benchmark runner evaluates fault tolerance and performance across five experimental implementations.
+Additional educational experiments explore uncoordinated checkpointing, cascading rollback, and communication-induced checkpointing. The `Simulation` class provides a modeled comparison of checkpoint scheduling policies; its results are separate from measured system performance.
 
-### Run the Benchmarks
-
-From the `stream-processor` directory, compile the project:
+### Reproducing Component Benchmarks
 
 ```bash
-mvn clean package
+java -cp target/classes edu.project.stream.Stage13Benchmark 5
 ```
 
-Run the default benchmark with five trials per experiment:
+Use `1` instead of `5` for a shorter validation run. The final repeated component benchmark completed 30 out of 30 experiment executions successfully.
 
-```bash
-java -cp target/classes edu.project.stream.Stage13Benchmark
-```
+### Integrated Benchmark Methodology
 
-For a shorter validation run with one trial per experiment:
-
-```bash
-java -cp target/classes edu.project.stream.Stage13Benchmark 1
-```
-
-The benchmark supports between 1 and 30 trials per experiment.
-
-### Experiments Included
-
-| Stage | Experiment | Evaluation Focus |
+| Scenario | Policy | Injected failure offsets |
 |---|---|---|
-| 6 | StragglerExperiment | Throughput and checkpoint latency under worker slowdowns |
-| 7 | StragglerDetectionExperiment | Event latency, throughput, and adaptive flow control |
-| 8 | BarrierAlignmentExperiment | Aligned and unaligned checkpoint barrier behavior |
-| 9 | DurableMultiInputRecoveryExperiment | Durable recovery with aligned and unaligned snapshots |
-| 12 | CheckpointFailureExperiment | Recovery following an interrupted checkpoint write |
+| Fixed stable | Fixed | None |
+| Adaptive stable | Adaptive | None |
+| Fixed failure | Fixed | 173, 427, 811 |
+| Adaptive failure | Adaptive | 173, 427, 811 |
 
-### Generated Results
+Each scenario processes 1,000 deterministic readings with zero configured source delay. Five trials per scenario produce 20 executions. Scenarios execute sequentially using fresh Java processes, with alternating scenario order across trials.
 
-Benchmark artifacts are written to:
+```bash
+java -cp target/classes edu.project.stream.IntegratedCheckpointBenchmark 5
+```
 
-`stream-processor/stage13-results/`
+Use `1` for a shorter validation run. All 20 final executions passed, including recovery from all 30 injected Worker crashes.
 
-These include raw execution metrics, summary statistics, individual experiment logs, five SVG performance charts, and a README describing measurement limitations.
+## Integrated Experimental Results
 
-### Previously Observed Results
+Timing and throughput values below are means across five trials per scenario.
 
-A five-trial benchmark execution completed all 25 experiment runs successfully.
+### Stable Environment
 
-Notable observations include:
+| Metric | Fixed | Adaptive |
+|---|---:|---:|
+| Throughput (events/sec) | 839.14 | 1104.44 |
+| Execution time (ms) | 1214.76 | 907.14 |
+| Completed checkpoints | 100 | 55 |
+| Total checkpoint duration (ms) | 547.49 | 340.62 |
+| Average checkpoint duration (ms) | 5.47 | 6.19 |
+| Cumulative Worker checkpoint bytes | 22248 | 12156 |
+| Replayed events | 0 | 0 |
 
-- Adaptive flow control reduced average event latency compared with monitor-only operation, but also reduced throughput.
-- Severe worker slowdowns significantly reduced pipeline throughput.
-- Both aligned and unaligned durable recovery experiments passed their correctness checks.
-- Recovery following an interrupted checkpoint write passed all tested trials.
+Adaptive scheduling achieved approximately 31.6% higher mean throughput, 45% fewer checkpoints, 37.8% lower cumulative checkpoint duration, and 45.4% fewer cumulative Worker checkpoint bytes.
 
-### Measurement Limitations
+![Throughput comparison](stream-processor/integrated-benchmark-results/2026-12-09T21-04-10.757724Z/charts/01_throughput.svg)
 
-Performance results are specific to the experimental setup and machine conditions.
+### Failure Environment
 
-Stage 6 and Stage 7 use wall-clock measurements. Stage 8 measures the time between barrier arrivals, not the time required to initiate an unaligned snapshot.
+| Metric | Fixed | Adaptive |
+|---|---:|---:|
+| Throughput (events/sec) | 339.92 | 357.59 |
+| Execution time (ms) | 2941.91 | 2796.60 |
+| Completed checkpoints | 100 | 72 |
+| Total checkpoint duration (ms) | 758.70 | 688.46 |
+| Average checkpoint duration (ms) | 7.59 | 9.56 |
+| Cumulative Worker checkpoint bytes | 22248 | 15987 |
+| Total recovery duration (ms) | 1503.51 | 1448.78 |
+| Replayed events | 11 | 37 |
 
-The durability experiments do not establish power-loss or storage `fsync` guarantees. The results should not be interpreted as production-scale performance measurements.
+Adaptive scheduling achieved approximately 5.2% higher mean throughput, 28% fewer checkpoints, 9.3% lower cumulative checkpoint duration, and 28.1% fewer cumulative Worker checkpoint bytes. However, it replayed 37 events compared with 11 under fixed checkpointing.
+
+![Replayed events](stream-processor/integrated-benchmark-results/2026-12-09T21-04-10.757724Z/charts/07_replayed_events.svg)
+
+### Throughput Variability
+
+| Scenario | Mean ± sample standard deviation (events/sec) |
+|---|---:|
+| Fixed stable | 839.14 ± 116.96 |
+| Adaptive stable | 1104.44 ± 53.43 |
+| Fixed failure | 339.92 ± 1.99 |
+| Adaptive failure | 357.59 ± 2.66 |
+
+All five measurements per scenario are retained. The higher variability in the fixed-stable scenario should be considered when interpreting the results.
+
+### Correctness Validation
+
+All integrated benchmark executions produced the expected final state:
+
+| Metric | Expected value |
+|---|---:|
+| Processed readings | 1000 |
+| Average temperature | 32.29°C |
+| Minimum temperature | 24.50°C |
+| Maximum temperature | 45.20°C |
+| Readings above 40°C | 166 |
+
+Final in-memory and durable Worker states passed validation.
+
+## Experimental Artifacts
+
+The final repeated benchmark results are preserved in Git:
+
+- [Component benchmark results](stream-processor/sensor-benchmark-results/2026-12-09T20-33-08.465850Z/)
+- [Integrated benchmark results](stream-processor/integrated-benchmark-results/2026-12-09T21-04-10.757724Z/)
+
+| Artifact | Count |
+|---|---:|
+| Component benchmark executions | 30 |
+| Integrated benchmark executions | 20 |
+| Execution logs | 50 |
+| Raw metric samples | 1145 |
+| Statistical summary groups | 229 |
+| SVG performance graphs | 24 |
+
+Each benchmark directory includes raw measurements, summary statistics, execution status, environment information, logs, and experiment documentation. New benchmark executions generate separate result directories.
+
+## Measurement Limitations
+
+- All processes execute on a single physical machine using localhost TCP communication.
+- Sensor readings are synthetic and deterministic.
+- Integrated failures are injected at selected event boundaries, and outstanding events are drained before checkpointing.
+- The adaptive policy is a heuristic, not a mathematically optimal scheduling algorithm.
+- Checkpoint byte measurements include Worker snapshots but exclude global metadata and logs. Cumulative bytes do not represent peak storage consumption.
+- Timing measurements are affected by JVM startup, operating system scheduling, and filesystem behavior. Integrated throughput includes startup and final verification, but excludes cleanup.
+- Lower observed recovery duration cannot be attributed solely to adaptive scheduling.
+- Five trials provide descriptive statistics rather than a test of statistical significance.
+- Durability experiments evaluate process crashes, not machine failures or power loss.
+- Coordinator failures, arbitrary network partitions, and unexpected disconnect recovery are outside the evaluated recovery model.
+- Correctness validation covers internal processing state, not exactly-once external side effects. The expected state uses the same workload generator and aggregation implementation.
+
+## Conclusion
+
+The project demonstrates coordinated checkpointing, durable state restoration, and controlled failure recovery in a working distributed stream-processing pipeline. Under the evaluated workloads, adaptive checkpointing reduced checkpoint frequency and cumulative overhead while improving observed throughput. The additional replay work following failures illustrates the trade-off between checkpoint frequency and recovery cost.
