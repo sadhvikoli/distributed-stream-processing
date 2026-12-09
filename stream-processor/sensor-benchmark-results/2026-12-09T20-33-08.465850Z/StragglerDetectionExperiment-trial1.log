@@ -1,0 +1,139 @@
+STAGE 7: SENSOR STRAGGLER DETECTION AND ADAPTIVE FLOW CONTROL
+Temperature readings: 60
+Sensors: 3
+Workers: 3
+Worker-2 slowdown: 45 ms/event during events 11-35
+Detection threshold: 90 ms
+Normal window: 32
+Restricted window: 3
+Recovery condition: 3 consecutive ACKs below 35 ms with at most 2 outstanding events
+
+Expected final temperature state:
+count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10
+
+========== MONITOR_ONLY ==========
+STRAGGLER SUSPECTED: event 13 pending for 90.11 ms
+STRAGGLER SUSPECTED: event 14 pending for 132.88 ms
+STRAGGLER SUSPECTED: event 15 pending for 173.46 ms
+STRAGGLER SUSPECTED: event 16 pending for 214.08 ms
+STRAGGLER SUSPECTED: event 17 pending for 255.19 ms
+STRAGGLER SUSPECTED: event 18 pending for 286.54 ms
+STRAGGLER SUSPECTED: event 19 pending for 324.89 ms
+STRAGGLER SUSPECTED: event 20 pending for 367.72 ms
+STRAGGLER SUSPECTED: event 21 pending for 407.94 ms
+STRAGGLER SUSPECTED: event 22 pending for 446.71 ms
+STRAGGLER SUSPECTED: event 23 pending for 488.44 ms
+STRAGGLER SUSPECTED: event 24 pending for 530.62 ms
+STRAGGLER SUSPECTED: event 25 pending for 572.39 ms
+STRAGGLER SUSPECTED: event 26 pending for 610.69 ms
+STRAGGLER SUSPECTED: event 27 pending for 648.44 ms
+STRAGGLER SUSPECTED: event 28 pending for 690.11 ms
+STRAGGLER SUSPECTED: event 29 pending for 731.77 ms
+STRAGGLER SUSPECTED: event 30 pending for 773.77 ms
+STRAGGLER SUSPECTED: event 31 pending for 813.06 ms
+STRAGGLER SUSPECTED: event 32 pending for 854.61 ms
+STRAGGLER SUSPECTED: event 33 pending for 892.28 ms
+STRAGGLER SUSPECTED: event 34 pending for 932.93 ms
+STRAGGLER SUSPECTED: event 35 pending for 974.50 ms
+STRAGGLER SUSPECTED: event 36 pending for 1015.54 ms
+STRAGGLER SUSPECTED: event 37 pending for 1005.37 ms
+STRAGGLER SUSPECTED: event 38 pending for 996.43 ms
+STRAGGLER SUSPECTED: event 39 pending for 987.00 ms
+STRAGGLER SUSPECTED: event 40 pending for 977.38 ms
+STRAGGLER SUSPECTED: event 41 pending for 967.76 ms
+STRAGGLER SUSPECTED: event 42 pending for 957.54 ms
+STRAGGLER SUSPECTED: event 43 pending for 947.93 ms
+STRAGGLER SUSPECTED: event 44 pending for 938.42 ms
+STRAGGLER SUSPECTED: event 45 pending for 928.69 ms
+STRAGGLER SUSPECTED: event 46 pending for 918.29 ms
+STRAGGLER SUSPECTED: event 47 pending for 908.74 ms
+STRAGGLER SUSPECTED: event 48 pending for 900.04 ms
+STRAGGLER SUSPECTED: event 49 pending for 890.23 ms
+STRAGGLER SUSPECTED: event 50 pending for 871.80 ms
+STRAGGLER SUSPECTED: event 51 pending for 820.64 ms
+STRAGGLER SUSPECTED: event 52 pending for 770.64 ms
+STRAGGLER SUSPECTED: event 53 pending for 719.11 ms
+STRAGGLER SUSPECTED: event 54 pending for 667.46 ms
+STRAGGLER SUSPECTED: event 55 pending for 615.49 ms
+STRAGGLER SUSPECTED: event 56 pending for 563.87 ms
+STRAGGLER SUSPECTED: event 57 pending for 517.23 ms
+STRAGGLER SUSPECTED: event 58 pending for 469.02 ms
+STRAGGLER SUSPECTED: event 59 pending for 417.55 ms
+STRAGGLER SUSPECTED: event 60 pending for 366.32 ms
+Worker-1 | count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10 | Correctness: PASS
+Worker-2 | count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10 | Correctness: PASS
+Worker-3 | count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10 | Correctness: PASS
+Elapsed: 1490.91 ms
+Throughput: 40.24 events/sec
+Average event latency: 560.80 ms
+Peak outstanding events: 32
+Correctness: PASS
+
+========== ADAPTIVE_FLOW_CONTROL ==========
+STRAGGLER SUSPECTED: event 12 pending for 90.43 ms
+MITIGATION: source window 32 -> 3
+STRAGGLER SUSPECTED: event 13 pending for 93.60 ms
+STRAGGLER SUSPECTED: event 14 pending for 124.17 ms
+STRAGGLER SUSPECTED: event 15 pending for 166.14 ms
+STRAGGLER SUSPECTED: event 16 pending for 207.03 ms
+STRAGGLER SUSPECTED: event 17 pending for 249.13 ms
+STRAGGLER SUSPECTED: event 18 pending for 288.71 ms
+STRAGGLER SUSPECTED: event 19 pending for 330.66 ms
+STRAGGLER SUSPECTED: event 20 pending for 369.20 ms
+STRAGGLER SUSPECTED: event 21 pending for 97.89 ms
+STRAGGLER SUSPECTED: event 22 pending for 101.50 ms
+STRAGGLER SUSPECTED: event 23 pending for 103.78 ms
+STRAGGLER SUSPECTED: event 24 pending for 103.84 ms
+STRAGGLER SUSPECTED: event 25 pending for 100.91 ms
+STRAGGLER SUSPECTED: event 26 pending for 99.41 ms
+STRAGGLER SUSPECTED: event 27 pending for 97.87 ms
+STRAGGLER SUSPECTED: event 28 pending for 97.63 ms
+STRAGGLER SUSPECTED: event 29 pending for 99.21 ms
+STRAGGLER SUSPECTED: event 30 pending for 99.53 ms
+STRAGGLER SUSPECTED: event 31 pending for 100.05 ms
+STRAGGLER SUSPECTED: event 32 pending for 99.87 ms
+STRAGGLER SUSPECTED: event 33 pending for 99.67 ms
+STRAGGLER SUSPECTED: event 34 pending for 97.51 ms
+STRAGGLER SUSPECTED: event 35 pending for 100.13 ms
+STRAGGLER SUSPECTED: event 36 pending for 103.56 ms
+RECOVERY DETECTED: source window 3 -> 32
+Worker-1 | count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10 | Correctness: PASS
+Worker-2 | count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10 | Correctness: PASS
+Worker-3 | count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10 | Correctness: PASS
+Elapsed: 1687.21 ms
+Throughput: 35.56 events/sec
+Average event latency: 80.55 ms
+Peak outstanding events: 9
+Correctness: PASS
+
+================ SENSOR FLOW CONTROL COMPARISON ================
+Metric                                  Monitor     Adaptive
+Elapsed time (ms)                       1490.91      1687.21
+Throughput (events/sec)                   40.24        35.56
+Average event latency (ms)               560.80        80.55
+P50 latency (ms)                         615.89         1.72
+P95 latency (ms)                         997.14       298.79
+P99 latency (ms)                        1025.75       419.01
+Maximum event latency (ms)              1025.75       419.01
+Peak outstanding events                      32            9
+Straggler warnings                           48           25
+Flow control activations                      0            1
+Flow control deactivations                    0            1
+Throttled duration (ms)                    0.00      1186.34
+Source window wait (ms)                  412.06       982.66
+Correctness                                PASS         PASS
+
+================ ADAPTIVE IMPACT ================
+Average latency reduction: 85.64%
+P95 latency reduction: 70.04%
+Peak outstanding reduction: 71.88%
+Throughput change: -11.63%
+
+All durations are real elapsed measurements.
+Detection uses end-to-end ACK delay, not per-worker timing.
+Worker-2 is known from fault injection, not identified by the detector.
+Window restoration uses observed latency and outstanding events.
+Outstanding events are application-level counts, not TCP buffer occupancy.
+Event latency excludes time spent waiting before source submission.
+Source window wait measures time spent waiting for sending capacity.
+Percentiles use the nearest-rank method.

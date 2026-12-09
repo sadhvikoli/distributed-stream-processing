@@ -1,0 +1,73 @@
+STAGE 8: SENSOR BARRIER ALIGNMENT
+Two TCP input channels
+20 readings per channel
+Checkpoint after 10 readings per channel
+Source B stalls after event 5 for 300 ms
+
+========== ALIGNED ==========
+Source B stalled for 300 ms
+Barrier received from Source A
+Barrier received from Source B
+Operator snapshot captured | Readings: 20
+Checkpoint completed | Operator records: 20 | Channel records: 0
+
+Captured operator snapshot:
+Sensor A | count=10, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=2
+Sensor B | count=10, avg=33.02 C, min=24.50 C, max=45.20 C, highTempCount=2
+
+Reconstructed checkpoint state:
+Sensor A | count=10, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=2
+Sensor B | count=10, avg=33.02 C, min=24.50 C, max=45.20 C, highTempCount=2
+
+Final operator state:
+Sensor A | count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+Sensor B | count=20, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=3
+
+Correctness: PASS
+
+========== UNALIGNED ==========
+Source B stalled for 300 ms
+Barrier received from Source A
+Operator snapshot captured | Readings: 15
+Barrier received from Source B
+Checkpoint completed | Operator records: 15 | Channel records: 5
+
+Captured operator snapshot:
+Sensor A | count=10, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=2
+Sensor B | count=5, avg=33.88 C, min=24.50 C, max=45.20 C, highTempCount=1
+
+Reconstructed checkpoint state:
+Sensor A | count=10, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=2
+Sensor B | count=10, avg=33.02 C, min=24.50 C, max=45.20 C, highTempCount=2
+
+Final operator state:
+Sensor A | count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+Sensor B | count=20, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=3
+
+Correctness: PASS
+
+================ CHECKPOINT COMPARISON ================
+Metric                                    ALIGNED    UNALIGNED
+Barrier span (ms)                         305.401      306.053
+Snapshot start delay (ms)                 305.409        0.000
+Snapshot capture time (ms)                  5.861        0.086
+Execution time (ms)                       395.805      382.981
+Throughput (events/sec)                   101.060      104.444
+Max buffered readings                          10            0
+Operator snapshot records                      20           15
+Channel-state records                           0            5
+Total checkpoint records                       20           20
+Operator payload bytes                         52           50
+Channel-state payload bytes                     0          176
+Total checkpoint payload bytes                 52          226
+Readings processed                             40           40
+Correctness                                  PASS         PASS
+
+Barrier span measures first to second barrier arrival at the operator.
+Snapshot start delay measures first barrier to snapshot initiation.
+Snapshot capture time measures in-memory operator-state copying.
+Payload sizes use UTF-8 serialized state, not JVM memory or disk usage.
+Checkpoint records represent readings summarized by operator state or preserved in channel state.
+Snapshots are in memory.
+Checkpoint reconstruction is verified, but no process crash is injected.
+All timings are actual elapsed measurements.

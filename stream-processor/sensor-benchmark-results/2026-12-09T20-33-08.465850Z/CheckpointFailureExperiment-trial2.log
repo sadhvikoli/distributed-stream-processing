@@ -1,0 +1,70 @@
+STAGE 12: ATOMIC SENSOR CHECKPOINT AND MID-WRITE JVM CRASH
+Total readings: 30
+Sensors: 3
+Checkpoint interval: 10
+Failure during checkpoint 20
+Integrity verification: CRC32
+
+========== BASELINE ==========
+  READY restored=0 restore_ms=18.111
+  COMMITTED 10 bytes=46 write_ms=11.470
+  COMMITTED 20 bytes=46 write_ms=4.105
+  COMMITTED 30 bytes=58 write_ms=4.443
+Final baseline sensor state:
+count=30, avg=32.02 C, min=24.50 C, max=45.20 C, highTempCount=5
+BASELINE: PASS
+
+========== MID-WRITE JVM CRASH ==========
+  READY restored=0 restore_ms=17.693
+  COMMITTED 10 bytes=46 write_ms=8.665
+Live state before failed checkpoint:
+count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+Injecting failure during checkpoint 20
+  PARTIAL_WRITE checkpoint=20 bytes=9
+WORKER JVM EXITED code=77
+COMMITTED_CHECKPOINT_INTACT event=10
+Partial checkpoint bytes: 9
+PARTIAL_CHECKPOINT_REJECTED: Incomplete checkpoint: 9 bytes
+CORRUPTED_CHECKPOINT_REJECTED: Checkpoint CRC32 mismatch
+  READY restored=10 restore_ms=6.443
+Restored sensor state:
+count=10, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=2
+RECOVERY COMPLETE at event 20
+  COMMITTED 30 bytes=58 write_ms=6.289
+Final recovered sensor state:
+count=30, avg=32.02 C, min=24.50 C, max=45.20 C, highTempCount=5
+CRASH RECOVERY: PASS
+
+================ CHECKPOINT FAILURE COMPARISON ================
+Metric                                         BASELINE CRASH+RECOVERY
+Final readings                                       30             30
+Completed checkpoints                                 3              2
+Failed checkpoints                                    0              1
+Worker crashes                                        0              1
+Final checkpoint file bytes                          58             58
+Partial checkpoint bytes                              0              9
+Restored checkpoint event                             0             10
+Previously processed readings replayed                0             10
+New readings after recovery                           0             10
+Average successful checkpoint (ms)                6.673          7.477
+Total successful checkpoint time (ms)            20.018         14.954
+Total elapsed time (ms)                         181.607        238.512
+Effective throughput (events/sec)               165.191        125.780
+Final digest                                      MATCH          MATCH
+Correctness                                        PASS           PASS
+
+========== RECOVERY TIMING BREAKDOWN ==========
+State restoration: 6.443 ms
+Restart to READY: 68.414 ms
+Replay duration: 38.247 ms
+Total recovery duration: 117.877 ms
+
+STAGE 12 COMPLETE: BASELINE PASS | MID-WRITE CRASH RECOVERY PASS
+Checkpoint files: /Users/sadhvikoli/distributed-stream-processing/stream-processor/sensor-stage12-checkpoints
+Recovery duration begins at failure injection and ends after verified replay to event 20.
+Recovery includes checkpoint integrity checks.
+Restart duration includes state restoration.
+Effective throughput includes startup, checkpointing, recovery and shutdown.
+Worker communication uses process input/output streams.
+All timings are actual elapsed measurements.
+Process-crash recovery tested; power-loss durability not established.

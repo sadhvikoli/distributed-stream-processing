@@ -1,0 +1,71 @@
+STAGE 9: DURABLE SENSOR CHECKPOINT AND JVM CRASH RECOVERY
+Two input channels
+20 readings per channel
+Checkpoint after 10 readings per channel
+Source B stall: 300 ms
+Failure: forced merge worker termination
+
+========== ALIGNED ==========
+  READY ALIGNED INITIAL
+  CHECKPOINT_DURABLE mode=ALIGNED operator=20 channel=0 buffered=10 bytes=89 write_ms=3.162
+  worker: Live state before crash:
+  worker: Sensor A | count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+  worker: Sensor B | count=10, avg=33.02 C, min=24.50 C, max=45.20 C, highTempCount=2
+  CRASH_READY total=30
+KILLING MERGE WORKER JVM
+Worker terminated | Exit code: 137
+  RESTORE_METRICS operator=20 channel=0 total=20 restore_ms=41.052
+  worker: Restored checkpoint state:
+  worker: Sensor A | count=10, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=2
+  worker: Sensor B | count=10, avg=33.02 C, min=24.50 C, max=45.20 C, highTempCount=2
+  READY ALIGNED RECOVER
+  worker: Final recovered sensor state:
+  worker: Sensor A | count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+  worker: Sensor B | count=20, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=3
+  RECOVERY_PASS total=40 restored_checkpoint=20 replayed_post_checkpoint=20
+ALIGNED RESULT: PASS
+
+========== UNALIGNED ==========
+  READY UNALIGNED INITIAL
+  CHECKPOINT_DURABLE mode=UNALIGNED operator=15 channel=5 buffered=0 bytes=285 write_ms=10.125
+  worker: Live state before crash:
+  worker: Sensor A | count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+  worker: Sensor B | count=10, avg=33.02 C, min=24.50 C, max=45.20 C, highTempCount=2
+  CRASH_READY total=30
+KILLING MERGE WORKER JVM
+Worker terminated | Exit code: 137
+  RESTORE_METRICS operator=15 channel=5 total=20 restore_ms=43.620
+  worker: Restored checkpoint state:
+  worker: Sensor A | count=10, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=2
+  worker: Sensor B | count=10, avg=33.02 C, min=24.50 C, max=45.20 C, highTempCount=2
+  READY UNALIGNED RECOVER
+  worker: Final recovered sensor state:
+  worker: Sensor A | count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+  worker: Sensor B | count=20, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=3
+  RECOVERY_PASS total=40 restored_checkpoint=20 replayed_post_checkpoint=20
+UNALIGNED RESULT: PASS
+
+================ DURABLE RECOVERY COMPARISON ================
+Metric                                    ALIGNED    UNALIGNED
+Operator snapshot records                      20           15
+Channel-state records                           0            5
+Max buffered readings                          10            0
+Checkpoint file bytes                          89          285
+Checkpoint write time (ms)                  3.162       10.125
+Worker termination (ms)                     1.994        1.902
+State restoration (ms)                     41.052       43.620
+Restart to READY (ms)                     109.588      114.519
+Replay phase (ms)                          45.072       46.071
+Total recovery duration (ms)              172.949      177.611
+Post-checkpoint readings replayed              20           20
+Previously processed readings replayed           10           10
+Final readings processed                       40           40
+Correctness                                  PASS         PASS
+
+STAGE 9 COMPLETE: ALIGNED PASS | UNALIGNED PASS
+Checkpoint files: /Users/sadhvikoli/distributed-stream-processing/stream-processor/sensor-stage9-checkpoints
+Checkpoint write time includes file serialization, sync and atomic rename.
+Restart time includes state restoration; do not add restoration time again.
+Replay phase includes TCP connection, source pacing and final verification.
+Total recovery includes worker termination, restart, replay and recovered worker exit.
+All timings are actual elapsed measurements.

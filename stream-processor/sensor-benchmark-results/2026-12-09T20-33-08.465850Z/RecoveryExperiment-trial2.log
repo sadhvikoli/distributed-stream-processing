@@ -1,0 +1,55 @@
+========== SENSOR RECOVERY EXPERIMENT ==========
+Total readings: 60
+Sensors: 3
+Workers: 3
+Checkpoint interval: 10
+Failure at event: 27
+
+Worker-3 listening | restored event 0
+Worker-Worker-2 listening | restored event 0
+1 listening | restored event 0
+GLOBAL CHECKPOINT at event 10 completed in 46.11 ms | Size: 825 bytes
+GLOBAL CHECKPOINT at event 20 completed in 2.89 ms | Size: 825 bytes
+
+*** KILLING Worker-2 at event 27 ***
+Restarting all workers from checkpoint event 20
+Worker-Worker-Worker-3 restored checkpoint 20 | State: count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+2 restored checkpoint 20 | State: count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+1 restored checkpoint 20 | State: count=20, avg=31.53 C, min=24.50 C, max=45.20 C, highTempCount=3
+Worker-3 listening | restored event 20
+Worker-2 listening | restored event 20
+Worker-1 listening | restored event 20
+RECOVERY COMPLETED
+Events replayed: 7
+Restart and source reconnect: 133.91 ms
+Replay duration: 19.18 ms
+Total recovery duration: 153.09 ms
+
+GLOBAL CHECKPOINT at event 30 completed in 10.15 ms | Size: 825 bytes
+GLOBAL CHECKPOINT at event 40 completed in 2.32 ms | Size: 825 bytes
+GLOBAL CHECKPOINT at event 50 completed in 2.29 ms | Size: 825 bytes
+GLOBAL CHECKPOINT at event 60 completed in 2.33 ms | Size: 825 bytes
+
+========== EXPECTED SENSOR STATE ==========
+count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10
+
+========== FINAL WORKER STATES ==========
+Worker-1 | last event=60 | count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10 | correctness=PASS
+Worker-2 | last event=60 | count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10 | correctness=PASS
+Worker-3 | last event=60 | count=60, avg=32.31 C, min=24.50 C, max=45.20 C, highTempCount=10 | correctness=PASS
+
+========== RECOVERY RESULTS ==========
+Total events: 60
+Completed checkpoints: 6
+Worker crashes: 1
+Events replayed: 7
+Average checkpoint duration: 11.02 ms
+Total checkpoint duration: 66.11 ms
+Average global checkpoint size: 825.00 bytes
+Total checkpoint size: 4950 bytes
+Restart and source reconnect: 133.91 ms
+Replay duration: 19.18 ms
+Total recovery duration: 153.09 ms
+Total elapsed time: 420.39 ms
+Effective throughput: 142.72 events/sec
+Correctness: PASS

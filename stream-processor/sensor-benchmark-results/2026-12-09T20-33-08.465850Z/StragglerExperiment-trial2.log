@@ -1,0 +1,96 @@
+STAGE 6: SENSOR STRAGGLER EXPERIMENT
+Temperature readings: 40
+Sensors: 3
+Workers: 3
+Source interval: 8 ms
+Checkpoint interval: 10 events
+Worker-2 slowdown: events 11-25
+Worker-2 stall: event 18
+
+Expected final temperature state:
+count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6
+
+===== BASELINE =====
+Checkpoint 1 after event 10 | Latency: 36.80 ms
+Checkpoint 2 after event 20 | Latency: 1.30 ms
+Checkpoint 3 after event 30 | Latency: 2.17 ms
+Checkpoint 4 after event 40 | Latency: 2.16 ms
+Worker-1 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Worker-2 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Worker-3 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Scenario completed in 480.49 ms
+Throughput: 83.25 events/sec
+Average event latency: 2.97 ms
+Peak outstanding events: 3
+Correctness: PASS
+
+===== MODERATE =====
+Checkpoint 1 after event 10 | Latency: 36.34 ms
+Checkpoint 2 after event 20 | Latency: 240.87 ms
+Checkpoint 3 after event 30 | Latency: 297.16 ms
+Checkpoint 4 after event 40 | Latency: 206.89 ms
+Worker-1 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Worker-2 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Worker-3 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Scenario completed in 642.27 ms
+Throughput: 62.28 events/sec
+Average event latency: 177.35 ms
+Peak outstanding events: 22
+Correctness: PASS
+
+===== SEVERE =====
+Checkpoint 1 after event 10 | Latency: 35.52 ms
+Checkpoint 2 after event 20 | Latency: 681.67 ms
+Checkpoint 3 after event 30 | Latency: 971.16 ms
+Checkpoint 4 after event 40 | Latency: 875.32 ms
+Worker-1 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Worker-2 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Worker-3 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Scenario completed in 1321.66 ms
+Throughput: 30.26 events/sec
+Average event latency: 562.66 ms
+Peak outstanding events: 27
+Correctness: PASS
+
+===== STALL =====
+Checkpoint 1 after event 10 | Latency: 35.39 ms
+Checkpoint 2 after event 20 | Latency: 388.51 ms
+Checkpoint 3 after event 30 | Latency: 295.40 ms
+Checkpoint 4 after event 40 | Latency: 203.09 ms
+Worker-1 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Worker-2 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Worker-3 | count=40, avg=31.92 C, min=24.50 C, max=45.20 C, highTempCount=6 | Checkpoints: 4 | Correctness: PASS
+Scenario completed in 639.08 ms
+Throughput: 62.59 events/sec
+Average event latency: 177.81 ms
+Peak outstanding events: 23
+Correctness: PASS
+
+================ CHECKPOINT COMPARISON ================
+Scenario       Elapsed ms   Events/sec    Avg CP ms    Max CP ms      CP20 ms      CP30 ms
+BASELINE           480.49        83.25        10.61        36.80         1.30         2.17
+MODERATE           642.27        62.28       195.31       297.16       240.87       297.16
+SEVERE            1321.66        30.26       640.92       971.16       681.67       971.16
+STALL              639.08        62.59       230.60       388.51       388.51       295.40
+
+================ EVENT LATENCY COMPARISON ================
+Scenario           Avg ms       P50 ms       P95 ms       P99 ms       Max ms
+BASELINE             2.97         0.81        16.48        26.59        26.59
+MODERATE           177.35       216.08       325.31       343.85       343.85
+SEVERE             562.66       680.53       999.01      1017.63      1017.63
+STALL              177.81       220.63       387.72       406.69       406.69
+
+================ STRAGGLER IMPACT ================
+Scenario      Throughput loss %  CP latency factor   Peak pending Correctness
+BASELINE                   0.00               1.00              3       PASS
+MODERATE                  25.19              18.41             22       PASS
+SEVERE                    63.64              60.42             27       PASS
+STALL                     24.82              21.74             23       PASS
+
+All times are real elapsed wall-clock measurements.
+Event latency is measured from source send to pipeline ACK.
+Checkpoint latency is measured from barrier send to pipeline ACK.
+Checkpoint snapshots are maintained in memory.
+CP20 and CP30 correspond to barriers after events 20 and 30.
+Outstanding events are an application-level proxy, not TCP buffer occupancy.
+Percentiles use the nearest-rank method.
